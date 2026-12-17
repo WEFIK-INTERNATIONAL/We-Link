@@ -1,1 +1,153 @@
-# We-Link
+# WEFIK Link
+
+The link-in-bio site for **WEFIK International Ltd** — [link.wefik.in](https://link.wefik.in)
+
+A static, hardcoded page. No backend, no database, no admin dashboard, no
+authentication, no APIs. Everything it shows lives in one TypeScript file;
+change that file and redeploy.
+
+---
+
+## Editing the content
+
+**`src/config/site.ts` is the only file you need.** It holds the profile,
+stats, featured links, products, social accounts, secondary link groups and
+contact details, all typed so a typo fails the build rather than reaching
+the site.
+
+| To change… | Edit |
+| --- | --- |
+| Name, tagline, intro, location | `profile` |
+| The three headline numbers | `stats` |
+| The two large cards at the top | `featured` |
+| Product showcase | `products` |
+| Social icon row | `socials` |
+| "Explore" and "Elsewhere" rows | `groups` |
+| Email, WhatsApp, book-a-call | `contact` |
+| Page title, description, share text | `seo` |
+
+### Adding a link
+
+Add an entry to the relevant array. `icon` must be one of the names in the
+`IconName` union — the compiler lists the valid options if you get it wrong.
+
+```ts
+{ label: 'Dribbble', href: 'https://dribbble.com/wefik', icon: 'behance' }
+```
+
+### Adding an icon
+
+Brand marks come from [`simple-icons`](https://simple-icons.org) and are
+resolved at build time, so the package never reaches the browser — only the
+one path string each icon needs.
+
+1. Add the name to the `IconName` union in `src/config/site.ts`.
+2. Import the icon in `src/lib/icons.ts` and register it:
+   `dribbble: brand(siDribbble.path)`.
+
+### Adding a product
+
+Add to `products`, then import its logo in
+`src/components/ProductCard.astro` and add it to the `logos` map. Logo tiles
+are white, so dark app-icon style marks are what work best. `accent` should
+be the product's own brand colour — it drives the category text, the hover
+border and the glow.
+
+---
+
+## Running it
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+```bash
+npm run build
+```
+
+`npm run check` runs the TypeScript and Astro diagnostics. `npm run preview`
+serves the built output.
+
+---
+
+## Deploying
+
+`npm run build` writes a plain static site to `dist/`. Upload it anywhere
+that serves files — Cloudflare Pages, Netlify, Vercel, S3, or ordinary
+hosting. There is nothing to configure and no server to run.
+
+- Build command: `npm run build`
+- Output directory: `dist`
+
+Point `link.wefik.in` at the host and that is the whole deployment.
+
+If the domain ever changes, update `site` in `astro.config.mjs` and
+`profile.url` in `src/config/site.ts` — they drive the canonical URL, the
+structured data and the share image URLs.
+
+---
+
+## How it is built
+
+- **[Astro](https://astro.build)** — ships zero JavaScript by default. The
+  page is pre-rendered to a single HTML file at build time.
+- **Tailwind CSS v4** for tokens, with component-scoped CSS for everything
+  structural. The whole stylesheet is inlined into the HTML, so a visitor
+  makes no separate CSS request.
+- **TypeScript** throughout.
+- **[Lenis](https://lenis.darkroom.engineering)** for smooth scrolling and
+  **[GSAP](https://gsap.com) + ScrollTrigger** for the scroll reveals.
+
+### What gets sent to the browser
+
+Nothing in the motion layer is loaded eagerly, and some of it is never
+loaded at all:
+
+| Condition | Animation JS downloaded |
+| --- | --- |
+| `prefers-reduced-motion: reduce` | **none** — content renders immediately |
+| Phone or tablet | GSAP + ScrollTrigger only; Lenis is skipped |
+| Desktop pointer device | GSAP + ScrollTrigger + Lenis |
+
+Lenis is deliberately skipped on touch devices: mobile browsers already
+have good momentum scrolling, and overriding it costs frames and breaks
+pull-to-refresh. Everything loads at browser idle, after first paint.
+
+If scripting is unavailable or the bundle fails, a CSS fallback and a
+failsafe timer reveal the content, so the page is never blank.
+
+### Assets
+
+- The WEFIK mark is a hand-traced **333-byte SVG** rather than the original
+  57 KB bitmap, so it stays sharp at any size.
+- One self-hosted variable font (Geist, latin subset, 29 KB) covers every
+  weight on the page.
+- Favicons, app icons and the Open Graph image are committed in `public/`.
+  They were generated from the mark; regenerate them with `sharp` if the
+  logo ever changes.
+
+### Measured results
+
+Lighthouse, against the production build:
+
+| | Performance | Accessibility | Best Practices | SEO |
+| --- | --- | --- | --- | --- |
+| Mobile | 100 | 100 | 100 | 100 |
+| Desktop | 100 | 100 | 100 | 100 |
+
+Cumulative Layout Shift 0, Total Blocking Time 0 ms.
+
+---
+
+## Layout
+
+The page is one column on phones and tablets. From 1024px it becomes two:
+a sticky identity card on the left and the scrolling links on the right, so
+the desktop view is its own design rather than a stretched phone layout.
+
+All external links carry `rel="noopener noreferrer"`, every icon-only link
+has an accessible name, and colours meet WCAG AA contrast on every surface.

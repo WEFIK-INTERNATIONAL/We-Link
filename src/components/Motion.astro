@@ -1,0 +1,175 @@
+---
+/**
+ * Motion layer — Lenis smooth scroll + GSAP ScrollTrigger reveals.
+ *
+ * Everything here is deliberately conditional:
+ *
+ *   • Under `prefers-reduced-motion` nothing is downloaded at all. The
+ *     reveal elements are shown immediately and the page behaves as a
+ *     plain document.
+ *   • Lenis only runs on pointer-capable, non-touch-primary devices.
+ *     Mobile browsers already have excellent native momentum scrolling,
+ *     and hijacking it costs frames and breaks pull-to-refresh.
+ *   • If the bundle fails for any reason, a failsafe reveals the content
+ *     so the page is never left blank.
+ */
+---
+
+<script>
+  type RevealEl = HTMLElement;
+
+  const root = document.documentElement;
+  const revealEls = Array.from(
+    document.querySelectorAll<RevealEl>('[data-reveal]'),
+  );
+
+  /** Last-resort: never leave content hidden. */
+  const showAll = () => {
+    for (const el of revealEls) el.classList.add('is-shown');
+  };
+
+  const prefersReduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches;
+
+  if (prefersReduced || revealEls.length === 0) {
+    showAll();
+  } else {
+    // If anything goes wrong or stalls, reveal everything.
+    const failsafe = window.setTimeout(showAll, 2500);
+
+    const boot = async () => {
+      try {
+        const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+        ]);
+
+        gsap.registerPlugin(ScrollTrigger);
+        window.clearTimeout(failsafe);
+
+        /* ---------------------------------------------------------- *
+         * Lenis — desktop pointer devices only.
+         * ---------------------------------------------------------- */
+        const wantsLenis =
+          window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          !window.matchMedia('(max-width: 1023px)').matches;
+
+        if (wantsLenis) {
+          const { default: Lenis } = await import('lenis');
+
+          const lenis = new Lenis({
+            // Low lerp keeps it close to native; high values feel floaty.
+            lerp: 0.11,
+            wheelMultiplier: 1,
+            smoothWheel: true,
+            // Never smooth touch — it fights the OS.
+            syncTouch: false,
+          });
+
+          // Drive Lenis from GSAP's ticker so there is exactly one rAF
+          // loop on the page and ScrollTrigger stays in sync.
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((time: number) => lenis.raf(time * 1000));
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        /* ---------------------------------------------------------- *
+         * Reveals — grouped by section so children stagger together.
+         * ---------------------------------------------------------- */
+        // Inline styles take over from the CSS holding pattern, so the
+        // class can be added without anything flashing into view.
+        gsap.set(revealEls, { opacity: 0, y: 18 });
+        for (const el of revealEls) el.classList.add('is-shown');
+
+        const sections = Array.from(
+          document.querySelectorAll<HTMLElement>('[data-section]'),
+        );
+
+        for (const section of sections) {
+          const items = Array.from(
+            section.querySelectorAll<RevealEl>('[data-reveal]'),
+          );
+          if (items.length === 0) continue;
+
+          const isAboveFold =
+            section.getBoundingClientRect().top < window.innerHeight * 0.9;
+
+          gsap.to(items, {
+            opacity: 1,
+            y: 0,
+            duration: 0.72,
+            ease: 'power3.out',
+            stagger: 0.055,
+            // Opening section plays straight away; the rest on scroll.
+            ...(isAboveFold
+              ? { delay: 0.08 }
+              : {
+                  scrollTrigger: {
+                    trigger: section,
+                    start: 'top 86%',
+                    once: true,
+                  },
+                }),
+          });
+        }
+
+        ScrollTrigger.refresh();
+
+        /* ---------------------------------------------------------- *
+         * Pointer sheen on the featured cards (fine pointers only).
+         * Writes a CSS variable; no layout, no React, no per-frame JS
+         * beyond a throttled pointermove.
+         * ---------------------------------------------------------- */
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          const tiltCards =
+            document.querySelectorAll<HTMLElement>('[data-tilt]');
+
+          for (const card of tiltCards) {
+            let frame = 0;
+
+            card.addEventListener('pointermove', (event) => {
+              if (frame) return;
+              frame = requestAnimationFrame(() => {
+                frame = 0;
+                const rect = card.getBoundingClientRect();
+                const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+                const y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+                card.style.setProperty('--px', x.toFixed(3));
+                card.style.setProperty('--py', y.toFixed(3));
+              });
+            });
+
+            card.addEventListener('pointerleave', () => {
+              if (frame) cancelAnimationFrame(frame);
+              frame = 0;
+              card.style.removeProperty('--px');
+              card.style.removeProperty('--py');
+            });
+          }
+        }
+
+        root.classList.add('motion-ready');
+      } catch {
+        showAll();
+      }
+    };
+
+    // Wait for idle so motion never competes with first paint or font
+    // load. Safari lacks requestIdleCallback, hence the timeout path.
+    const idle = (
+      window as Window & {
+        requestIdleCallback?: (
+          cb: () => void,
+          opts?: { timeout: number },
+        ) => number;
+      }
+    ).requestIdleCallback;
+
+    if (idle) {
+      idle(() => void boot(), { timeout: 1200 });
+    } else {
+      window.setTimeout(() => void boot(), 200);
+    }
+  }
+</script>

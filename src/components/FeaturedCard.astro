@@ -1,0 +1,190 @@
+---
+import type { FeaturedLink } from '~/config/site';
+import Icon from './Icon.astro';
+import { ARROW_PATH } from '~/lib/icons';
+
+interface Props {
+  link: FeaturedLink;
+  order: number;
+}
+
+const { link, order } = Astro.props;
+---
+
+<a
+  class="card"
+  href={link.href}
+  target="_blank"
+  rel="noopener noreferrer"
+  data-reveal
+  data-reveal-order={order}
+  data-tilt
+>
+  <span class="card__sheen" aria-hidden="true"></span>
+
+  <span class="card__icon">
+    <Icon name={link.icon} size={22} />
+  </span>
+
+  <span class="card__body">
+    <span class="card__label">
+      {link.label}
+      {link.tag && <span class="card__tag">{link.tag}</span>}
+    </span>
+    <span class="card__desc">{link.description}</span>
+  </span>
+
+  <span class="card__arrow" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d={ARROW_PATH} />
+    </svg>
+  </span>
+</a>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    padding: 1.15rem 1.15rem 1.15rem 1.05rem;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      linear-gradient(135deg, rgb(163 230 53 / 0.07), rgb(255 255 255 / 0.018) 42%),
+      rgb(14 17 16 / 0.72);
+    border: 1px solid rgb(163 230 53 / 0.16);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
+    transition:
+      transform var(--dur-base) var(--ease-out-expo),
+      border-color var(--dur-base) var(--ease-out-expo),
+      box-shadow var(--dur-base) var(--ease-out-expo);
+  }
+
+  /* Diagonal sheen that sweeps across on hover. */
+  .card__sheen {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      105deg,
+      transparent 32%,
+      rgb(163 230 53 / 0.14) 50%,
+      transparent 68%
+    );
+    transform: translateX(-120%);
+    transition: transform 700ms var(--ease-out-expo);
+    pointer-events: none;
+  }
+
+  .card__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: rgb(163 230 53 / 0.1);
+    border: 1px solid rgb(163 230 53 / 0.2);
+    color: var(--color-lime-300);
+    transition:
+      background var(--dur-base) var(--ease-out-expo),
+      color var(--dur-base) var(--ease-out-expo);
+  }
+
+  .card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.17rem;
+    min-width: 0;
+  }
+
+  .card__label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.016em;
+    color: var(--color-paper);
+  }
+
+  .card__tag {
+    flex: none;
+    padding: 0.11rem 0.42rem;
+    border-radius: 999px;
+    background: rgb(163 230 53 / 0.14);
+    border: 1px solid rgb(163 230 53 / 0.22);
+    color: var(--color-lime-300);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .card__desc {
+    font-size: 0.845rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card__arrow {
+    margin-left: auto;
+    flex: none;
+    color: var(--color-faint);
+    transition:
+      transform var(--dur-base) var(--ease-out-expo),
+      color var(--dur-base) var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgb(163 230 53 / 0.42);
+      box-shadow:
+        0 1px 0 0 rgb(255 255 255 / 0.06) inset,
+        0 20px 48px -22px rgb(163 230 53 / 0.5);
+    }
+    .card:hover .card__sheen {
+      transform: translateX(120%);
+    }
+    .card:hover .card__icon {
+      background: rgb(163 230 53 / 0.18);
+      color: var(--color-lime-200);
+    }
+    .card:hover .card__arrow {
+      transform: translateX(4px);
+      color: var(--color-lime-300);
+    }
+  }
+
+  .card:active {
+    transform: scale(0.988);
+    transition-duration: 90ms;
+  }
+
+  @media (max-width: 380px) {
+    .card {
+      gap: 0.8rem;
+      padding: 1rem;
+    }
+    .card__icon {
+      width: 42px;
+      height: 42px;
+    }
+  }
+
+  /* Very narrow screens (old SE, folded phones): let the description
+     wrap onto a second line rather than cutting it off mid-sentence. */
+  @media (max-width: 359px) {
+    .card__desc {
+      white-space: normal;
+      text-overflow: clip;
+      line-height: 1.35;
+    }
+  }
+</style>

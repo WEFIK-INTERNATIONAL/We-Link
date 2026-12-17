@@ -1,0 +1,112 @@
+---
+import type { SimpleLink } from '~/config/site';
+import Icon from './Icon.astro';
+import { ARROW_PATH } from '~/lib/icons';
+
+interface Props {
+  link: SimpleLink;
+  order: number;
+  /** `compact` is the denser two-column treatment used for Elsewhere. */
+  variant?: 'default' | 'compact';
+}
+
+const { link, order, variant = 'default' } = Astro.props;
+---
+
+<a
+  class:list={['row', variant === 'compact' && 'row--compact']}
+  href={link.href}
+  target="_blank"
+  rel="noopener noreferrer"
+  data-reveal
+  data-reveal-order={order}
+  data-stagger-child
+>
+  <span class="row__icon">
+    <Icon name={link.icon} size={variant === 'compact' ? 16 : 18} />
+  </span>
+  <span class="row__label">{link.label}</span>
+  <span class="row__arrow" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d={ARROW_PATH} />
+    </svg>
+  </span>
+</a>
+
+<style>
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding: 0.7rem 0.9rem;
+    border-radius: 13px;
+    background: rgb(255 255 255 / 0.028);
+    border: 1px solid rgb(255 255 255 / 0.06);
+    transition:
+      background var(--dur-fast) var(--ease-out-expo),
+      border-color var(--dur-fast) var(--ease-out-expo),
+      transform var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .row__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--color-faint);
+    transition: color var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .row__label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-paper);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row--compact {
+    padding-inline: 0.8rem;
+  }
+
+  .row--compact .row__label {
+    font-size: 0.845rem;
+  }
+
+  /* These rows pair up two-to-a-line on phones; the arrow is pure
+     decoration and the space is better spent on the label. */
+  .row--compact .row__arrow {
+    display: none;
+  }
+
+  .row__arrow {
+    margin-left: auto;
+    flex: none;
+    color: transparent;
+    transform: translateX(-4px);
+    transition:
+      color var(--dur-fast) var(--ease-out-expo),
+      transform var(--dur-fast) var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .row:hover {
+      background: rgb(163 230 53 / 0.07);
+      border-color: rgb(163 230 53 / 0.28);
+    }
+    .row:hover .row__icon {
+      color: var(--color-lime-300);
+    }
+    .row:hover .row__arrow {
+      color: var(--color-lime-300);
+      transform: none;
+    }
+  }
+
+  .row:active {
+    transform: scale(0.985);
+    transition-duration: 80ms;
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+import type { IconName } from '~/config/site';
+import { icons } from '~/lib/icons';
+
+interface Props {
+  name: IconName;
+  /** Rendered size in px. */
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 20, class: className = '' } = Astro.props;
+const icon = icons[name];
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  class={className}
+  aria-hidden="true"
+  focusable="false"
+  fill={icon.kind === 'fill' ? 'currentColor' : 'none'}
+  stroke={icon.kind === 'stroke' ? 'currentColor' : undefined}
+  stroke-width={icon.kind === 'stroke' ? 1.7 : undefined}
+  stroke-linecap={icon.kind === 'stroke' ? 'round' : undefined}
+  stroke-linejoin={icon.kind === 'stroke' ? 'round' : undefined}
+>
+  <path d={icon.d} />
+</svg>

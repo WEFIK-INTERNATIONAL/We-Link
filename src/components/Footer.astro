@@ -1,0 +1,93 @@
+---
+import { Image } from 'astro:assets';
+import mark from '~/assets/wefik-mark.svg';
+import { profile, totalLinks } from '~/config/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="foot" data-reveal data-reveal-order="0">
+  <div class="foot__rule" aria-hidden="true"></div>
+
+  <div class="foot__body">
+    <a class="foot__brand" href={profile.primaryUrl} target="_blank" rel="noopener noreferrer">
+      <Image src={mark} alt="" width={30} height={17} densities={[1, 2]} loading="lazy" decoding="async" />
+      <span>{profile.domain}</span>
+    </a>
+
+    <p class="foot__legal">
+      © {year} {profile.legalName}
+    </p>
+  </div>
+
+  <p class="foot__meta">
+    {totalLinks} official links · Built in Kolkata
+  </p>
+</footer>
+
+<style>
+  .foot {
+    margin-top: 3rem;
+    padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  }
+
+  .foot__rule {
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      rgb(163 230 53 / 0.22) 35%,
+      rgb(163 230 53 / 0.22) 65%,
+      transparent
+    );
+  }
+
+  .foot__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .foot__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    color: var(--color-muted);
+    transition: color var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .foot__brand :global(img) {
+    width: 22px;
+    height: auto;
+    opacity: 0.85;
+    transition: opacity var(--dur-fast) var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .foot__brand:hover {
+      color: var(--color-lime-300);
+    }
+    .foot__brand:hover :global(img) {
+      opacity: 1;
+    }
+  }
+
+  .foot__legal {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--color-faint);
+  }
+
+  .foot__meta {
+    margin: 0.7rem 0 0;
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    color: var(--color-faint);
+  }
+</style>

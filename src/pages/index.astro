@@ -1,0 +1,213 @@
+---
+import Base from '~/layouts/Base.astro';
+import Backdrop from '~/components/Backdrop.astro';
+import IdentityPanel from '~/components/IdentityPanel.astro';
+import FeaturedCard from '~/components/FeaturedCard.astro';
+import ProductCard from '~/components/ProductCard.astro';
+import SocialRow from '~/components/SocialRow.astro';
+import LinkRow from '~/components/LinkRow.astro';
+import SectionHeading from '~/components/SectionHeading.astro';
+import ContactBlock from '~/components/ContactBlock.astro';
+import Footer from '~/components/Footer.astro';
+import Motion from '~/components/Motion.astro';
+
+import { featured, products, socials, groups } from '~/config/site';
+
+const explore = groups.find((g) => g.id === 'explore')!;
+const elsewhere = groups.find((g) => g.id === 'elsewhere')!;
+---
+
+<Base>
+  <Backdrop />
+
+  <div class="shell">
+    <div class="layout">
+      {/* ---- Movement 1: identity ---- */}
+      <div class="layout__identity" data-section>
+        <IdentityPanel />
+      </div>
+
+      {/* ---- Movements 2-4: the links ---- */}
+      <main id="main" class="layout__links">
+        <section class="block" aria-labelledby="featured-h" data-section>
+          <div id="featured-h" class="sr-only">Featured destinations</div>
+          <div class="stack">
+            {featured.map((link, i) => <FeaturedCard link={link} order={i} />)}
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="products-h" data-section>
+          <SectionHeading title="Our Products" note="Software we design, build and run" />
+          <h2 id="products-h" class="sr-only">Our products</h2>
+          <div class="grid-products">
+            {products.map((p, i) => <ProductCard product={p} order={i} />)}
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="explore-h" data-section>
+          <SectionHeading title={explore.title} note={explore.note} />
+          <h2 id="explore-h" class="sr-only">{explore.title}</h2>
+          <div class="grid-two">
+            {explore.links.map((l, i) => <LinkRow link={l} order={i} />)}
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="social-h" data-section>
+          <SectionHeading title="Follow" count={socials.length} />
+          <h2 id="social-h" class="sr-only">Social accounts</h2>
+          <SocialRow />
+        </section>
+
+        <section class="block" aria-labelledby="elsewhere-h" data-section>
+          <SectionHeading
+            title={elsewhere.title}
+            note={elsewhere.note}
+            count={elsewhere.links.length}
+          />
+          <h2 id="elsewhere-h" class="sr-only">{elsewhere.title}</h2>
+          <div class="grid-two grid-two--tight">
+            {
+              elsewhere.links.map((l, i) => (
+                <LinkRow link={l} order={i} variant="compact" />
+              ))
+            }
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="contact-h" data-section>
+          <SectionHeading title="Get in Touch" />
+          <h2 id="contact-h" class="sr-only">Contact</h2>
+          <ContactBlock />
+        </section>
+
+        <div data-section>
+          <Footer />
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <Motion />
+</Base>
+
+<style>
+  .shell {
+    position: relative;
+    z-index: 1;
+    /* Comfortable gutters on every size, safe-area aware for notched phones. */
+    padding-inline: max(1.15rem, env(safe-area-inset-left));
+    padding-block: clamp(2.25rem, 7vh, 4.5rem);
+  }
+
+  .layout {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  /* Tablets get a wider column so the three products sit in one row
+     instead of breaking 2 + 1 with an orphan. */
+  @media (min-width: 680px) and (max-width: 1023px) {
+    .layout {
+      max-width: 42rem;
+    }
+  }
+
+  /* --- Desktop: a fixed identity column beside scrolling links.
+     This is the layout doing real work rather than the phone view
+     stretched wide. --- */
+  @media (min-width: 1024px) {
+    .shell {
+      padding-inline: 2.5rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 23rem) minmax(0, 32rem);
+      gap: clamp(3rem, 6vw, 6rem);
+      justify-content: center;
+      max-width: 72rem;
+      align-items: start;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .layout {
+      grid-template-columns: minmax(0, 25rem) minmax(0, 34rem);
+      max-width: 78rem;
+    }
+  }
+
+  .layout__identity {
+    margin-bottom: 2.75rem;
+  }
+
+  /* The grid item is the sticky element: its grid area spans the full
+     row height, so it has somewhere to travel while the links scroll. */
+  @media (min-width: 1024px) {
+    .layout__identity {
+      margin-bottom: 0;
+      position: sticky;
+      top: clamp(2.5rem, 8vh, 6rem);
+      align-self: start;
+    }
+  }
+
+  .layout__links {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+
+  .block {
+    scroll-margin-top: 2rem;
+  }
+
+  .stack {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  /* Products: one column on phones, two from 560px, three on desktop
+     where the column is wide enough to keep them legible. */
+  .grid-products {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 560px) {
+    .grid-products {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Three across as soon as the column is wide enough to keep each
+     card's description readable. */
+  @media (min-width: 680px) {
+    .grid-products {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .grid-two {
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 440px) {
+    .grid-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* The Elsewhere labels are short enough to pair up on a phone, which
+     keeps eight listings from turning into a long scroll. */
+  @media (min-width: 360px) {
+    .grid-two--tight {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+  }
+</style>
