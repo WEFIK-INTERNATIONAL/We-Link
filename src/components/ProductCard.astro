@@ -5,7 +5,7 @@ import type { Product } from '~/config/site';
 
 import weclip from '~/assets/product-weclip.png';
 import tillivo from '~/assets/product-tillivo.svg';
-import hrms from '~/assets/product-hrms.webp';
+import hrms from '~/assets/product-hrms.svg';
 
 interface Props {
   product: Product;
@@ -14,7 +14,14 @@ interface Props {
 
 const { product, order } = Astro.props;
 
-/** Product marks, keyed by name so config stays free of import paths. */
+/**
+ * Product marks, keyed by name so the config stays free of import paths.
+ *
+ * Only WEFIK's own logos belong here. A product with no entry falls back
+ * to a monogram in its accent colour, which is the right answer when a
+ * trustworthy mark isn't available — better an honest initial than
+ * someone else's logo.
+ */
 const logos: Record<string, ImageMetadata> = {
   WeClip: weclip,
   Tillivo: tillivo,
@@ -22,6 +29,9 @@ const logos: Record<string, ImageMetadata> = {
 };
 
 const logo = logos[product.name];
+
+/** First letter of the product name, ignoring any "WEFIK " prefix. */
+const monogram = product.name.replace(/^WEFIK\s+/i, '').charAt(0).toUpperCase();
 ---
 
 <a
@@ -35,18 +45,22 @@ const logo = logos[product.name];
 >
   <span class="product__glow" aria-hidden="true"></span>
 
-  <span class="product__logo">
+  <span class:list={['product__logo', !logo && 'product__logo--mono']}>
     {
-      logo && (
+      logo ? (
         <Image
           src={logo}
           alt=""
-          width={40}
-          height={40}
+          width={44}
+          height={44}
           densities={[1, 2]}
           loading="lazy"
           decoding="async"
         />
+      ) : (
+        <span class="product__monogram" aria-hidden="true">
+          {monogram}
+        </span>
       )
     }
   </span>
@@ -116,9 +130,24 @@ const logo = logos[product.name];
   }
 
   .product__logo :global(img) {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     object-fit: contain;
+  }
+
+  /* Monogram fallback: no light tile needed, so it carries the product's
+     own accent instead. */
+  .product__logo--mono {
+    background: color-mix(in oklab, var(--accent) 16%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+  }
+
+  .product__monogram {
+    font-size: 1.32rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: color-mix(in oklab, var(--accent) 76%, white 24%);
   }
 
   .product__name {

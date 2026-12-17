@@ -139,6 +139,11 @@
     opacity: 0;
     transform: translate3d(0, 18px, 0);
     will-change: opacity, transform;
+    transition:
+      opacity 720ms var(--ease-out-expo),
+      transform 720ms var(--ease-out-expo);
+    /* Set per item by the observer so a section's children stagger. */
+    transition-delay: var(--reveal-delay, 0ms);
   }
 
   html.no-js [data-reveal],
@@ -147,9 +152,15 @@
     transform: none;
   }
 
-  /* Once revealed, drop the compositing hint. */
+  /* Once revealed, drop the compositing hint so these elements stop
+     holding a layer for the rest of the session. */
   [data-reveal].is-shown {
     will-change: auto;
+  }
+
+  /* Scripting off: show everything at once, with no transition. */
+  html.no-js [data-reveal] {
+    transition: none;
   }
 }
 

@@ -99,8 +99,10 @@ structured data and the share image URLs.
   structural. The whole stylesheet is inlined into the HTML, so a visitor
   makes no separate CSS request.
 - **TypeScript** throughout.
-- **[Lenis](https://lenis.darkroom.engineering)** for smooth scrolling and
-  **[GSAP](https://gsap.com) + ScrollTrigger** for the scroll reveals.
+- **[Lenis](https://lenis.darkroom.engineering)** for smooth scrolling on
+  desktop. Scroll reveals use IntersectionObserver and CSS transitions —
+  about 1 KB of script instead of the ~44 KB GSAP + ScrollTrigger cost for
+  the same fades and staggers.
 
 ### What gets sent to the browser
 
@@ -110,8 +112,18 @@ loaded at all:
 | Condition | Animation JS downloaded |
 | --- | --- |
 | `prefers-reduced-motion: reduce` | **none** — content renders immediately |
-| Phone or tablet | GSAP + ScrollTrigger only; Lenis is skipped |
-| Desktop pointer device | GSAP + ScrollTrigger + Lenis |
+| Phone or tablet | 1.7 KB reveal script; Lenis is skipped |
+| Desktop pointer device | 1.7 KB reveal script + Lenis (6 KB) |
+
+Total transfer, gzipped:
+
+| | Critical path | Everything |
+| --- | --- | --- |
+| Mobile | 47 KB | 58 KB |
+| Desktop | 47 KB | 64 KB |
+
+The critical path is the HTML (with all CSS inlined) plus one variable
+font. Nothing else blocks rendering.
 
 Lenis is deliberately skipped on touch devices: mobile browsers already
 have good momentum scrolling, and overriding it costs frames and breaks
@@ -129,6 +141,11 @@ failsafe timer reveal the content, so the page is never blank.
 - Favicons, app icons and the Open Graph image are committed in `public/`.
   They were generated from the mark; regenerate them with `sharp` if the
   logo ever changes.
+- Product marks in `src/assets/` are WEFIK's own, taken from
+  `wefik.in/products/<slug>/logo.*`. A product with no entry in the
+  `logos` map in `ProductCard.astro` renders a monogram in its accent
+  colour instead — never substitute a mark you are not sure belongs to
+  WEFIK.
 
 ### Measured results
 
@@ -139,7 +156,8 @@ Lighthouse, against the production build:
 | Mobile | 100 | 100 | 100 | 100 |
 | Desktop | 100 | 100 | 100 | 100 |
 
-Cumulative Layout Shift 0, Total Blocking Time 0 ms.
+Cumulative Layout Shift 0. Mobile LCP 1.4 s, Speed Index 0.9 s; desktop
+LCP 0.3 s.
 
 ---
 

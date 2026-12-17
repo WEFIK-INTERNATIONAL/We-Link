@@ -1,29 +1,31 @@
 ---
 /**
- * Motion layer — Lenis smooth scroll + GSAP ScrollTrigger reveals.
+ * Motion layer.
  *
- * Everything here is deliberately conditional:
+ * Reveals run on IntersectionObserver and CSS transitions — about 1 KB of
+ * script rather than the ~44 KB that GSAP + ScrollTrigger cost for the
+ * same fade-and-stagger. Lenis is still used for smooth scrolling, but
+ * only where it earns its weight.
+ *
+ * Everything here is conditional:
  *
  *   • Under `prefers-reduced-motion` nothing is downloaded at all. The
- *     reveal elements are shown immediately and the page behaves as a
- *     plain document.
- *   • Lenis only runs on pointer-capable, non-touch-primary devices.
- *     Mobile browsers already have excellent native momentum scrolling,
- *     and hijacking it costs frames and breaks pull-to-refresh.
- *   • If the bundle fails for any reason, a failsafe reveals the content
- *     so the page is never left blank.
+ *     content is shown immediately and the page behaves as a plain
+ *     document.
+ *   • Lenis loads only on pointer-capable, non-touch devices. Mobile
+ *     browsers already have excellent native momentum scrolling, and
+ *     hijacking it costs frames and breaks pull-to-refresh.
+ *   • If anything fails, a failsafe reveals the content, so the page is
+ *     never left blank.
  */
 ---
 
 <script>
-  type RevealEl = HTMLElement;
-
-  const root = document.documentElement;
   const revealEls = Array.from(
-    document.querySelectorAll<RevealEl>('[data-reveal]'),
+    document.querySelectorAll<HTMLElement>('[data-reveal]'),
   );
 
-  /** Last-resort: never leave content hidden. */
+  /** Last resort: never leave content hidden. */
   const showAll = () => {
     for (const el of revealEls) el.classList.add('is-shown');
   };
@@ -34,32 +36,64 @@
 
   if (prefersReduced || revealEls.length === 0) {
     showAll();
+  } else if (!('IntersectionObserver' in window)) {
+    showAll();
   } else {
-    // If anything goes wrong or stalls, reveal everything.
     const failsafe = window.setTimeout(showAll, 2500);
 
+    /* -------------------------------------------------------------- *
+     * Reveals — one observer, watching sections rather than elements,
+     * so a section's children stagger together as a group.
+     * -------------------------------------------------------------- */
+    const STAGGER_MS = 55;
+
+    const reveal = (section: HTMLElement) => {
+      const items = section.querySelectorAll<HTMLElement>('[data-reveal]');
+      items.forEach((el, i) => {
+        el.style.setProperty('--reveal-delay', `${i * STAGGER_MS}ms`);
+        el.classList.add('is-shown');
+      });
+      // The delay has served its purpose; clearing it keeps hover and
+      // other later transitions on these elements instant.
+      window.setTimeout(
+        () => {
+          for (const el of items) el.style.removeProperty('--reveal-delay');
+        },
+        items.length * STAGGER_MS + 900,
+      );
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          reveal(entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }
+      },
+      // Start a little before the section reaches the viewport, so the
+      // movement is already underway by the time it is properly in view.
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.01 },
+    );
+
+    const sections = document.querySelectorAll<HTMLElement>('[data-section]');
+    for (const section of sections) observer.observe(section);
+
+    window.clearTimeout(failsafe);
+
+    /* -------------------------------------------------------------- *
+     * Lenis — desktop pointer devices only, loaded at idle.
+     * -------------------------------------------------------------- */
+    const wantsLenis =
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(max-width: 1023px)').matches;
+
     const boot = async () => {
-      try {
-        const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-          import('gsap'),
-          import('gsap/ScrollTrigger'),
-        ]);
-
-        gsap.registerPlugin(ScrollTrigger);
-        window.clearTimeout(failsafe);
-
-        /* ---------------------------------------------------------- *
-         * Lenis — desktop pointer devices only.
-         * ---------------------------------------------------------- */
-        const wantsLenis =
-          window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-          !window.matchMedia('(max-width: 1023px)').matches;
-
-        if (wantsLenis) {
+      if (wantsLenis) {
+        try {
           const { default: Lenis } = await import('lenis');
-
           const lenis = new Lenis({
-            // Low lerp keeps it close to native; high values feel floaty.
+            // Low lerp keeps it close to native; higher feels floaty.
             lerp: 0.11,
             wheelMultiplier: 1,
             smoothWheel: true,
@@ -67,96 +101,51 @@
             syncTouch: false,
           });
 
-          // Drive Lenis from GSAP's ticker so there is exactly one rAF
-          // loop on the page and ScrollTrigger stays in sync.
-          lenis.on('scroll', ScrollTrigger.update);
-          gsap.ticker.add((time: number) => lenis.raf(time * 1000));
-          gsap.ticker.lagSmoothing(0);
+          const raf = (time: number) => {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+          };
+          requestAnimationFrame(raf);
+        } catch {
+          /* Smooth scroll is a nicety; native scrolling still works. */
         }
+      }
 
-        /* ---------------------------------------------------------- *
-         * Reveals — grouped by section so children stagger together.
-         * ---------------------------------------------------------- */
-        // Inline styles take over from the CSS holding pattern, so the
-        // class can be added without anything flashing into view.
-        gsap.set(revealEls, { opacity: 0, y: 18 });
-        for (const el of revealEls) el.classList.add('is-shown');
+      /* ------------------------------------------------------------ *
+       * Pointer sheen on the featured cards (fine pointers only).
+       * Writes a CSS variable from a throttled pointermove — no layout
+       * reads per frame beyond the cached rect.
+       * ------------------------------------------------------------ */
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        const tiltCards = document.querySelectorAll<HTMLElement>('[data-tilt]');
 
-        const sections = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-section]'),
-        );
+        for (const card of tiltCards) {
+          let frame = 0;
 
-        for (const section of sections) {
-          const items = Array.from(
-            section.querySelectorAll<RevealEl>('[data-reveal]'),
-          );
-          if (items.length === 0) continue;
+          card.addEventListener('pointermove', (event) => {
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              const rect = card.getBoundingClientRect();
+              const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+              const y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+              card.style.setProperty('--px', x.toFixed(3));
+              card.style.setProperty('--py', y.toFixed(3));
+            });
+          });
 
-          const isAboveFold =
-            section.getBoundingClientRect().top < window.innerHeight * 0.9;
-
-          gsap.to(items, {
-            opacity: 1,
-            y: 0,
-            duration: 0.72,
-            ease: 'power3.out',
-            stagger: 0.055,
-            // Opening section plays straight away; the rest on scroll.
-            ...(isAboveFold
-              ? { delay: 0.08 }
-              : {
-                  scrollTrigger: {
-                    trigger: section,
-                    start: 'top 86%',
-                    once: true,
-                  },
-                }),
+          card.addEventListener('pointerleave', () => {
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            card.style.removeProperty('--px');
+            card.style.removeProperty('--py');
           });
         }
-
-        ScrollTrigger.refresh();
-
-        /* ---------------------------------------------------------- *
-         * Pointer sheen on the featured cards (fine pointers only).
-         * Writes a CSS variable; no layout, no React, no per-frame JS
-         * beyond a throttled pointermove.
-         * ---------------------------------------------------------- */
-        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-          const tiltCards =
-            document.querySelectorAll<HTMLElement>('[data-tilt]');
-
-          for (const card of tiltCards) {
-            let frame = 0;
-
-            card.addEventListener('pointermove', (event) => {
-              if (frame) return;
-              frame = requestAnimationFrame(() => {
-                frame = 0;
-                const rect = card.getBoundingClientRect();
-                const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-                const y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-                card.style.setProperty('--px', x.toFixed(3));
-                card.style.setProperty('--py', y.toFixed(3));
-              });
-            });
-
-            card.addEventListener('pointerleave', () => {
-              if (frame) cancelAnimationFrame(frame);
-              frame = 0;
-              card.style.removeProperty('--px');
-              card.style.removeProperty('--py');
-            });
-          }
-        }
-
-        root.classList.add('motion-ready');
-      } catch {
-        showAll();
       }
+
+      document.documentElement.classList.add('motion-ready');
     };
 
-    // Wait for idle so motion never competes with first paint or font
-    // load. Safari lacks requestIdleCallback, hence the timeout path.
     const idle = (
       window as Window & {
         requestIdleCallback?: (
