@@ -76,14 +76,36 @@ serves the built output.
 
 ## Deploying
 
-`npm run build` writes a plain static site to `dist/`. Upload it anywhere
-that serves files — Cloudflare Pages, Netlify, Vercel, S3, or ordinary
-hosting. There is nothing to configure and no server to run.
+`npm run build` writes a plain static site to `dist/`. There is no server
+to run and nothing to configure at runtime.
+
+### Vercel
+
+`vercel.json` is committed, so there is nothing to set up in the
+dashboard:
+
+1. Import `WEFIK-INTERNATIONAL/We-Link` at
+   [vercel.com/new](https://vercel.com/new).
+2. Leave every build setting alone — framework, build command and output
+   directory all come from `vercel.json`.
+3. Deploy, then add `link.wefik.in` under **Settings → Domains** and point
+   the DNS record at Vercel as it instructs.
+
+`vercel.json` also sets the headers Vercel cannot infer: a one-year
+immutable cache on `/_a/*` and `/fonts/*` (both are content-hashed or
+replaced only on deploy), a one-day cache on icons and the share image,
+and `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`
+and HSTS on everything.
+
+### Anywhere else
+
+Any static host works — Cloudflare Pages, Netlify, S3, ordinary hosting.
 
 - Build command: `npm run build`
 - Output directory: `dist`
 
-Point `link.wefik.in` at the host and that is the whole deployment.
+Hosts other than Vercel ignore `vercel.json`, so set equivalent cache
+headers yourself if you want them.
 
 If the domain ever changes, update `site` in `astro.config.mjs` and
 `profile.url` in `src/config/site.ts` — they drive the canonical URL, the
