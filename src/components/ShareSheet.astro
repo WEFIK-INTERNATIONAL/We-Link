@@ -80,7 +80,12 @@ const qr = qrSvg
       </a>
     </div>
 
-    <p class="sheet__hint">Scan the code, or save WEFIK straight to your contacts.</p>
+    <p class="sheet__hint">
+      Scan the code, or save WEFIK straight to your contacts.<br />
+      Printing something? Grab the QR as
+      <a href="/qr.svg" download="wefik-qr.svg">SVG</a> or
+      <a href="/qr.png" download="wefik-qr.png">PNG</a>.
+    </p>
   </div>
 </dialog>
 
@@ -261,8 +266,18 @@ const qr = qrSvg
     margin: 0.9rem 0 0;
     text-align: center;
     font-size: 0.74rem;
-    line-height: 1.45;
+    line-height: 1.6;
     color: var(--color-faint);
+  }
+
+  .sheet__hint a {
+    color: var(--color-lime-300);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .sheet__hint a:hover {
+    color: var(--color-lime-200);
   }
 
   /* Entrance: skipped entirely under reduced motion. */

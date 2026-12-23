@@ -1,0 +1,193 @@
+---
+import { Image } from 'astro:assets';
+import Backdrop from '~/components/Backdrop.astro';
+import mark from '~/assets/wefik-mark.svg';
+import { profile, featured, socials } from '~/config/site';
+import '~/styles/global.css';
+
+/**
+ * Not-found page.
+ *
+ * Worth having on a link-in-bio specifically: short links get mistyped
+ * and misread off screenshots, so a dead end here is a lost visitor.
+ * Rather than apologise, it sends them somewhere useful.
+ *
+ * Self-contained rather than built on Base.astro, which hardcodes the
+ * homepage's canonical URL, `index, follow` and ProfilePage structured
+ * data — all wrong for a 404.
+ */
+const quickLinks = [
+  ...featured.map((f) => ({ label: f.label, href: f.href })),
+  ...socials.slice(0, 4).map((s) => ({ label: s.label, href: s.href })),
+];
+---
+
+<!doctype html>
+<html lang="en-IN" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found — {profile.name}</title>
+    <meta
+      name="description"
+      content="That page does not exist. Every official WEFIK link is here."
+    />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#0a0a0a" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/fonts/geist-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <script is:inline>
+      document.documentElement.classList.remove('no-js');
+    </script>
+  </head>
+
+  <body>
+    <Backdrop />
+
+    <main class="nf">
+      <Image
+        src={mark}
+        alt=""
+        width={120}
+        height={69}
+        densities={[1, 2]}
+        loading="eager"
+        class="nf__mark"
+      />
+
+      <p class="nf__code">Error 404</p>
+      <h1 class="nf__title">That link does not exist</h1>
+      <p class="nf__text">
+        It may have been mistyped or retired. Everything official is one
+        tap away.
+      </p>
+
+      <a class="nf__cta" href="/">
+        <span>All WEFIK links</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </a>
+
+      <ul class="nf__quick">
+        {
+          quickLinks.map((l) => (
+            <li>
+              <a href={l.href} target="_blank" rel="noopener noreferrer">
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+  </body>
+</html>
+
+<style>
+  .nf {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem 3rem;
+    text-align: center;
+  }
+
+  .nf__mark {
+    width: 64px;
+    height: auto;
+    margin-bottom: 1.4rem;
+    opacity: 0.9;
+  }
+
+  .nf__code {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-lime-400);
+  }
+
+  .nf__title {
+    margin: 0.45rem 0 0;
+    font-size: clamp(1.6rem, 6vw, 2.2rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .nf__text {
+    margin: 0.7rem 0 0;
+    max-width: 28rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+
+  .nf__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.8rem;
+    padding: 0.9rem 1.4rem;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--color-lime-300), var(--color-lime-500));
+    color: var(--color-ink-950);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    box-shadow: 0 14px 34px -14px rgb(163 230 53 / 0.6);
+    transition:
+      transform var(--dur-fast) var(--ease-out-expo),
+      filter var(--dur-fast) var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .nf__cta:hover {
+      filter: brightness(1.06);
+    }
+  }
+
+  .nf__cta:active {
+    transform: scale(0.985);
+  }
+
+  .nf__quick {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 1.1rem;
+    margin: 2.2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nf__quick a {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0.6rem 0;
+    font-size: 0.85rem;
+    color: var(--color-faint);
+    transition: color var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .nf__quick a:hover {
+    color: var(--color-lime-300);
+  }
+</style>

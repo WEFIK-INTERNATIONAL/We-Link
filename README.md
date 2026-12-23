@@ -109,6 +109,30 @@ It is built on the native `<dialog>` element, which brings focus
 trapping, Esc-to-close and the top layer for free. The whole feature adds
 about 2.4 KB gzipped.
 
+### QR codes for print
+
+Two print-ready files are generated at build time from the same URL:
+
+| File | Use |
+| --- | --- |
+| `/qr.svg` | Vector — business cards, posters, banners, any size |
+| `/qr.png` | 1024px raster — roughly 85mm at 300dpi |
+
+Both are plain black-on-white at error-correction level Q (25%), which is
+the most reliable combination for cheap printers, dim light and old phone
+cameras. The on-screen code in the share sheet is the branded version; all
+three are verified by decoding them in the test pass, not by eye.
+
+## The 404 page
+
+A link-in-bio gets mistyped slugs and links misread off screenshots, so a
+dead end is a lost visitor. `/404.html` is branded, carries `noindex`, and
+offers the main destinations rather than just apologising.
+
+It is deliberately self-contained rather than built on `Base.astro`, which
+hardcodes the homepage's canonical URL, `index, follow` and `ProfilePage`
+structured data — all wrong for a 404.
+
 ## Running it
 
 ```bash
