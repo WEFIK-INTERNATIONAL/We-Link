@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import mark from '~/assets/wefik-mark.svg';
 import { profile, stats, contact } from '~/config/site';
 import { ARROW_PATH } from '~/lib/icons';
+import ShareSheet from '~/components/ShareSheet.astro';
 ---
 
 <header class="panel">
@@ -71,20 +72,21 @@ import { ARROW_PATH } from '~/lib/icons';
       }
     </dl>
 
-    {/* Primary call to action */}
-    <a
-      class="cta"
-      href={contact.bookCallHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-reveal
-      data-reveal-order="4"
-    >
-      <span>Book a free call</span>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d={ARROW_PATH} />
-      </svg>
-    </a>
+    {/* Primary call to action, paired with the share sheet. */}
+    <div class="actions" data-reveal data-reveal-order="4">
+      <a
+        class="cta"
+        href={contact.bookCallHref}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>Book a free call</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d={ARROW_PATH} />
+        </svg>
+      </a>
+      <ShareSheet />
+    </div>
   </div>
 </header>
 
@@ -232,8 +234,7 @@ import { ARROW_PATH } from '~/lib/icons';
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    width: 100%;
-    margin-top: 1.5rem;
+    flex: 1 1 auto;
     padding: 0.95rem 1.4rem;
     border-radius: 14px;
     background: linear-gradient(180deg, var(--color-lime-300), var(--color-lime-500));
@@ -268,7 +269,15 @@ import { ARROW_PATH } from '~/lib/icons';
 
   @media (min-width: 1024px) {
     .cta {
-      width: auto;
+      flex: 0 0 auto;
     }
+  }
+
+  /* --- Action row --- */
+  .actions {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
   }
 </style>

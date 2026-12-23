@@ -55,6 +55,60 @@ border and the glow.
 
 ---
 
+## Short links
+
+Every link in `site.ts` that carries a `slug` also gets its own short URL,
+built as a static page:
+
+| Short link | Goes to | | Short link | Goes to |
+|---|---|---|---|---|
+| `/site` | wefik.in | | `/work` | Our Work |
+| `/store` | wefik.world | | `/products` | All Products |
+| `/ig` | Instagram | | `/blog` | Blog |
+| `/in` | LinkedIn | | `/jobs` | Careers |
+| `/x` | X | | `/weclip` | WeClip |
+| `/yt` | YouTube | | `/tillivo` | Tillivo |
+| `/tg` | Telegram | | `/hrms` | WEFIK HRMS |
+| `/dc` | Discord | | `/medium` | Medium |
+| `/fb` | Facebook | | `/behance` | Behance |
+| `/th` | Threads | | `/pin` | Pinterest |
+| `/reddit` | Reddit | | `/quora` | Quora |
+| `/cb` | Crunchbase | | `/wp` | WordPress |
+| `/gravatar` | Gravatar | | | |
+
+So `link.wefik.in/ig` opens Instagram — handy for stories, printed
+material and anywhere a long URL is awkward.
+
+To add one, put a `slug` on any link in `src/config/site.ts`:
+
+```ts
+{ label: 'Dribbble', href: 'https://...', icon: 'globe', slug: 'dribbble' },
+```
+
+The route appears on the next build. A duplicate slug fails the build
+rather than silently shadowing an existing route.
+
+Each redirect page is about 1.4 KB, carries `noindex` so the destination
+is what search engines index, and redirects without JavaScript via
+`meta refresh`. Because they are ordinary files, they work on any static
+host — nothing depends on Vercel's redirect engine.
+
+## Sharing
+
+The **Share** button beside the main call to action opens a sheet with:
+
+- **Share…** — the phone's native share sheet. Only rendered where the
+  browser actually supports it.
+- **Copy link** — copies the URL and confirms it on the button.
+- **A QR code** — rendered to SVG at build time, so no QR library is ever
+  sent to the browser.
+- **Save contact** — downloads `WEFIK.vcf`, built at `/wefik.vcf` from the
+  same config, so the details can never drift from the page.
+
+It is built on the native `<dialog>` element, which brings focus
+trapping, Esc-to-close and the top layer for free. The whole feature adds
+about 2.4 KB gzipped.
+
 ## Running it
 
 ```bash
@@ -134,15 +188,20 @@ loaded at all:
 | Condition | Animation JS downloaded |
 | --- | --- |
 | `prefers-reduced-motion: reduce` | **none** — content renders immediately |
-| Phone or tablet | 1.7 KB reveal script; Lenis is skipped |
-| Desktop pointer device | 1.7 KB reveal script + Lenis (6 KB) |
+| Phone or tablet | 1.6 KB reveal script; Lenis is skipped |
+| Desktop pointer device | 1.6 KB reveal script + Lenis (6 KB) |
 
-Total transfer, gzipped:
+The share sheet's script is small enough that Astro inlines it into the
+HTML, so it costs no extra request.
+
+Measured transfer over the wire, gzipped:
 
 | | Critical path | Everything |
 | --- | --- | --- |
-| Mobile | 47 KB | 58 KB |
-| Desktop | 47 KB | 64 KB |
+| Mobile | 49 KB | 53 KB |
+| Desktop | 49 KB | 59 KB |
+
+That is 8 requests on mobile, 9 on desktop.
 
 The critical path is the HTML (with all CSS inlined) plus one variable
 font. Nothing else blocks rendering.
@@ -178,8 +237,8 @@ Lighthouse, against the production build:
 | Mobile | 100 | 100 | 100 | 100 |
 | Desktop | 100 | 100 | 100 | 100 |
 
-Cumulative Layout Shift 0. Mobile LCP 1.4 s, Speed Index 0.9 s; desktop
-LCP 0.3 s.
+Cumulative Layout Shift 0, Total Blocking Time 0 ms. Mobile LCP 1.4 s,
+Speed Index 1.0 s; desktop LCP 0.4 s.
 
 ---
 

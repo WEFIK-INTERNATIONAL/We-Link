@@ -1,0 +1,345 @@
+---
+import QRCode from 'qrcode';
+import { profile } from '~/config/site';
+
+/**
+ * Share sheet.
+ *
+ * Built on the native <dialog> element, which brings focus trapping,
+ * Esc-to-close, inert background and the top layer for free — all things
+ * a hand-rolled modal gets wrong.
+ *
+ * The QR code is rendered to SVG at build time, so no QR library is ever
+ * sent to the browser.
+ */
+const qrSvg = await QRCode.toString(profile.url, {
+  type: 'svg',
+  errorCorrectionLevel: 'M',
+  margin: 0,
+  color: { dark: '#06070a', light: '#0000' },
+});
+
+// Drop the fixed width/height so the SVG scales with its container.
+const qr = qrSvg
+  .replace(/<svg([^>]*)>/, '<svg$1 class="qr__svg" aria-hidden="true">')
+  .replace(/\s(width|height)="[^"]*"/g, '');
+---
+
+<button type="button" class="share-btn" data-share-open aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18" cy="5" r="2.6" />
+    <circle cx="6" cy="12" r="2.6" />
+    <circle cx="18" cy="19" r="2.6" />
+    <path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4" />
+  </svg>
+  <span>Share</span>
+</button>
+
+<dialog class="sheet" data-share-dialog aria-labelledby="share-title">
+  <div class="sheet__inner">
+    <div class="sheet__head">
+      <h2 id="share-title" class="sheet__title">Share WEFIK</h2>
+      <button type="button" class="sheet__close" data-share-close aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="qr">
+      <Fragment set:html={qr} />
+    </div>
+
+    <p class="sheet__url">{profile.domain}</p>
+
+    <div class="sheet__actions">
+      {/* Revealed by script only where the browser supports it. */}
+      <button type="button" class="act act--primary" data-share-native hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+          <path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" />
+        </svg>
+        <span>Share…</span>
+      </button>
+
+      <button type="button" class="act" data-share-copy>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="11" height="11" rx="2.5" />
+          <path d="M5.5 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v.5" />
+        </svg>
+        <span data-copy-label>Copy link</span>
+      </button>
+
+      <a class="act" href="/wefik.vcf" download="WEFIK.vcf">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20v-1.5A3.5 3.5 0 0 1 7.5 15h4a3.5 3.5 0 0 1 3.5 3.5V20" />
+          <circle cx="9.5" cy="8" r="3.5" />
+          <path d="M18 8.5V14m0 0 2-2m-2 2-2-2" />
+        </svg>
+        <span>Save contact</span>
+      </a>
+    </div>
+
+    <p class="sheet__hint">Scan the code, or save WEFIK straight to your contacts.</p>
+  </div>
+</dialog>
+
+<style>
+  /* --- Trigger --- */
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.95rem 1.1rem;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.035);
+    color: var(--color-paper);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    cursor: pointer;
+    transition:
+      background var(--dur-fast) var(--ease-out-expo),
+      border-color var(--dur-fast) var(--ease-out-expo),
+      transform var(--dur-fast) var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .share-btn:hover {
+      background: rgb(163 230 53 / 0.1);
+      border-color: rgb(163 230 53 / 0.3);
+      color: var(--color-lime-200);
+    }
+  }
+
+  .share-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* --- Dialog --- */
+  .sheet {
+    /* Tailwind's preflight sets `dialog { margin: 0 }`, which overrides
+       the UA rule that centres a modal dialog. Put it back. */
+    margin: auto;
+    width: min(23rem, calc(100vw - 2rem));
+    padding: 0;
+    border: none;
+    border-radius: 22px;
+    background: transparent;
+    color: var(--color-paper);
+    overflow: visible;
+  }
+
+  .sheet::backdrop {
+    background: rgb(3 4 6 / 0.72);
+    backdrop-filter: blur(6px);
+  }
+
+  .sheet__inner {
+    padding: 1.3rem;
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at 50% 0%, rgb(163 230 53 / 0.12), transparent 62%),
+      #0e1110;
+    border: 1px solid rgb(163 230 53 / 0.18);
+    box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.9);
+  }
+
+  .sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .sheet__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .sheet__close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.04);
+    color: var(--color-muted);
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .sheet__close:hover {
+    color: var(--color-paper);
+  }
+
+  /* --- QR --- */
+  .qr {
+    margin: 1.1rem auto 0;
+    width: 168px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--color-lime-200);
+  }
+
+  .qr :global(.qr__svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .sheet__url {
+    margin: 0.85rem 0 0;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--color-lime-300);
+  }
+
+  /* --- Actions --- */
+  .sheet__actions {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+  }
+
+  .act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 46px;
+    padding: 0.7rem 1rem;
+    border-radius: 13px;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.035);
+    color: var(--color-paper);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background var(--dur-fast) var(--ease-out-expo),
+      border-color var(--dur-fast) var(--ease-out-expo),
+      transform var(--dur-fast) var(--ease-out-expo);
+  }
+
+  .act--primary {
+    background: linear-gradient(180deg, var(--color-lime-300), var(--color-lime-500));
+    border-color: transparent;
+    color: var(--color-ink-950);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .act:hover {
+      border-color: rgb(163 230 53 / 0.3);
+      background: rgb(163 230 53 / 0.08);
+    }
+    .act--primary:hover {
+      filter: brightness(1.06);
+      background: linear-gradient(180deg, var(--color-lime-300), var(--color-lime-500));
+    }
+  }
+
+  .act:active {
+    transform: scale(0.985);
+  }
+
+  .act[hidden] {
+    display: none;
+  }
+
+  .sheet__hint {
+    margin: 0.9rem 0 0;
+    text-align: center;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: var(--color-faint);
+  }
+
+  /* Entrance: skipped entirely under reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet[open] .sheet__inner {
+      animation: sheet-in 320ms var(--ease-out-expo);
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+</style>
+
+<script>
+  const dialog =
+    document.querySelector<HTMLDialogElement>('[data-share-dialog]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-share-open]');
+
+  if (dialog && openBtn) {
+    const url = window.location.origin + '/';
+    const title = document.title;
+
+    openBtn.addEventListener('click', () => dialog.showModal());
+
+    for (const el of document.querySelectorAll('[data-share-close]')) {
+      el.addEventListener('click', () => dialog.close());
+    }
+
+    // Click outside the card closes it. The dialog fills the backdrop,
+    // so compare against the inner panel's box.
+    dialog.addEventListener('click', (event) => {
+      const panel = dialog.querySelector('.sheet__inner');
+      if (!panel) return;
+      const r = panel.getBoundingClientRect();
+      const outside =
+        event.clientX < r.left ||
+        event.clientX > r.right ||
+        event.clientY < r.top ||
+        event.clientY > r.bottom;
+      if (outside) dialog.close();
+    });
+
+    /* Native share — only shown where the browser actually has it. */
+    const nativeBtn =
+      dialog.querySelector<HTMLButtonElement>('[data-share-native]');
+    if (nativeBtn && typeof navigator.share === 'function') {
+      nativeBtn.hidden = false;
+      nativeBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title, url });
+        } catch {
+          /* The user dismissed the share sheet; nothing to do. */
+        }
+      });
+    }
+
+    /* Copy link, with the label confirming it worked. */
+    const copyBtn = dialog.querySelector<HTMLButtonElement>('[data-share-copy]');
+    const copyLabel = dialog.querySelector<HTMLElement>('[data-copy-label]');
+    if (copyBtn && copyLabel) {
+      let revert = 0;
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          copyLabel.textContent = 'Copied';
+        } catch {
+          copyLabel.textContent = 'Press ⌘C to copy';
+        }
+        window.clearTimeout(revert);
+        revert = window.setTimeout(() => {
+          copyLabel.textContent = 'Copy link';
+        }, 1800);
+      });
+    }
+  }
+</script>
