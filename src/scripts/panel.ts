@@ -1,7 +1,7 @@
 /** On a computer: point at a link and the code in the panel becomes that link. */
 import { unpack } from '~/lib/qr-draw';
 import { code, home, iconOf } from './code';
-import { $, addressOf, host, picked } from './page';
+import { $, addressOf, host, picked, titleOf } from './page';
 
 const panel = $('.panel');
 const change = code($('.qr', panel));
@@ -34,7 +34,7 @@ if (picked.length) {
   import('~/lib/qr').then(
     ({ encode }) => {
       own = unpack(encode(addressOf(picked)));
-      address = addressOf(picked).replace('https://', '');
+      address = titleOf(picked);
       if (!on) change(own, mark);
       caption();
     },

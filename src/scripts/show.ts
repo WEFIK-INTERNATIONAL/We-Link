@@ -2,7 +2,7 @@
 import { unpack } from '~/lib/qr-draw';
 import { code, home, iconOf } from './code';
 import { flash, write } from './copy';
-import { $, addressOf, everything, host, list, picked, rows, site } from './page';
+import { $, addressOf, everything, host, list, picked, rows, site, titleOf } from './page';
 import { view } from './view';
 
 const { dialog, open, close } = view($('#show'));
@@ -40,7 +40,7 @@ const board = async () => {
 const caption = () => {
   const [row] = picks;
   if (person) return [$('[data-key=wa]').dataset.handle!, 'Scan to save our number'];
-  if (picks.length > 1) return [address().replace('https://', ''), `Opens just these ${picks.length}`];
+  if (picks.length > 1) return [titleOf(picks), `Opens just these ${picks.length}`];
   if (row) return [row.dataset.handle ?? row.dataset.name!, `Scan to open ${row.dataset.name}`];
   return [host, 'Scan to open this page'];
 };

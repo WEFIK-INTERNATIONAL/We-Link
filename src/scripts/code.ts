@@ -16,15 +16,11 @@ export const code = (box: HTMLElement) => {
    * picture `by`. Without a board the squares wait as the W.
    */
   return (board?: Board, middle?: Picture, by = middle) => {
-    box.classList.toggle('idle', !board);
-    if (!board || !middle) return fly(mark);
-    const stops = [logo(by!), board].filter(({ on }) => on.length);
-    fly(...stops);
-    // A new middle each time, so that it pops in when the squares have settled.
-    const disc = $('.disc', box);
-    const next = disc.cloneNode() as HTMLElement;
-    next.style.setProperty('--wait', stops.length > 1 ? '1s' : '0.3s');
-    next.append(middle.cloneNode(true));
-    disc.replaceWith(next);
+    box.classList.add('flying');
+    if (!board || !middle) return fly([mark]);
+    fly([logo(by!), board].filter(({ on }) => on.length), () => {
+      $('.disc', box).replaceChildren(middle.cloneNode(true));
+      box.classList.remove('flying');
+    });
   };
 };

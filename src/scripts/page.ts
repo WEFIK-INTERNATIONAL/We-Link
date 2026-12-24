@@ -25,6 +25,12 @@ export const list = (some: HTMLElement[]) => some.map((row) => `${row.dataset.na
 export const addressOf = (some: HTMLElement[]) =>
   `${site}/${some.map((row) => row.dataset.key).join('+')}`;
 
+/** That address as people read it. A long list is easier to count than to read. */
+export const titleOf = (some: HTMLElement[]) => {
+  const address = addressOf(some).replace('https://', '');
+  return address.length > 40 ? `${some.length} links in one` : address;
+};
+
 /** Everything on the page, or everything that was picked for it. */
 export const everything = () => {
   const visible = rows.filter((row) => row.offsetParent && (linksShown() || row.dataset.handle));

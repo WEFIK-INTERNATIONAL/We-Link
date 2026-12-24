@@ -85,7 +85,8 @@ export const logo = (picture: Picture): Board => {
 
 /**
  * Brings a drawn code to life. Call the result with one or more pictures: the
- * squares fly to each in turn and stay on the last, which must be the code.
+ * squares fly to each in turn and stay on the last. `landing` is called when
+ * they are about to settle there.
  */
 export const living = (svg: SVGSVGElement, now: Board) => {
   const path = svg.querySelector('path')!;
@@ -94,24 +95,31 @@ export const living = (svg: SVGSVGElement, now: Board) => {
   let pause = 0;
   const show = (board: Board) => path.setAttribute('d', draw((now = board)));
 
-  return (...stops: Board[]) => {
+  return (stops: Board[], landing?: () => void) => {
     cancelAnimationFrame(frame);
     clearTimeout(pause);
     if (still.matches) stops = stops.slice(-1);
     const next = () => {
       const to = stops.shift();
       if (!to) return;
+      svg.setAttribute('viewBox', `0 0 ${to.size} ${to.size}`);
+      if (still.matches) {
+        show(to);
+        return landing?.();
+      }
       const at = flight(now, to);
       const start = performance.now();
       const step = (time: number) => {
-        const t = still.matches ? 1 : Math.max(0, (time - start) / 460);
+        const t = Math.max(0, (time - start) / 460);
         show(t < 1 ? at(t) : to);
+        if (t > 0.75 && !stops.length) {
+          landing?.();
+          landing = undefined;
+        }
         if (t < 1) frame = requestAnimationFrame(step);
         else pause = window.setTimeout(next, 240);
       };
-      show(at(0));
-      svg.setAttribute('viewBox', `0 0 ${to.size} ${to.size}`);
-      frame = requestAnimationFrame(step);
+      step(start);
     };
     next();
   };

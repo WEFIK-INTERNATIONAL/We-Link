@@ -136,7 +136,7 @@ img {
   }
 
   @supports (color: color-mix(in oklab, red, blue)) {
-    .icon:not(.line) {
+    .icon:not(.line, dialog *) {
       fill: color-mix(in oklab, var(--brand, currentColor) 82%, #fff);
     }
   }
@@ -544,7 +544,7 @@ footer a {
 h1 {
   margin-left: -0.04em;
   /* As wide as the panel. */
-  font-size: clamp(64px, 30.6vw, 150px);
+  font-size: 30.6vw;
   line-height: 0.82;
   letter-spacing: -0.065em;
 }
@@ -615,6 +615,7 @@ h1 {
   display: block;
   line-height: var(--h);
   text-align: left;
+  white-space: nowrap;
 }
 
 @keyframes blink {
@@ -875,6 +876,11 @@ h1 {
 
   .shape {
     font-size: 14px;
+  }
+
+  .lamp .pill {
+    padding: 0 18px;
+    font-size: 15px;
   }
 
   .switch label {
@@ -1189,6 +1195,28 @@ h1 {
   }
 }
 
+/* Tablets on their side: the question fits in the panel, not in the bar. */
+@media (min-width: 1024px) and (max-width: 1199px) and (min-height: 700px) {
+  .cta {
+    display: flex;
+    margin-top: 18px;
+  }
+
+  .cta .pill {
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .dock .lamp,
+  .dock .lamp + .neck {
+    display: none;
+  }
+
+  .panel .qr {
+    width: min(100%, 100vh - 470px);
+  }
+}
+
 /* Room for the company beside the profiles, so it all fits one screen. */
 @media (min-width: 1360px) {
   #links {
@@ -1253,6 +1281,12 @@ h1 {
 @media (min-width: 2200px) and (min-height: 1100px) {
   :root {
     --zoom: 1.25;
+  }
+
+  .tools,
+  .try,
+  .answers {
+    zoom: 1.35;
   }
 }
 
@@ -1561,23 +1595,17 @@ textarea::placeholder {
   display: none;
 }
 
-/* Nothing to scan yet: the squares wait as the W. */
-.qr.idle .disc {
-  display: none;
+/* The middle of a code pops in when its squares have landed. */
+.qr .disc {
+  transition: scale 0.35s var(--ease);
 }
 
-/* The middle of a code pops in once its squares have settled. */
+.qr.flying .disc {
+  scale: 0;
+  transition-duration: 0.12s;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .qr .disc[style] {
-    animation: pop 0.4s var(--ease) var(--wait) backwards;
-  }
-
-  @keyframes pop {
-    from {
-      scale: 0;
-    }
-  }
-
   dialog > :not(canvas) {
     animation: arrive 0.35s 0.22s backwards;
   }
