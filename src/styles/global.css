@@ -1454,6 +1454,7 @@ textarea::placeholder {
 .answers .tile .pill {
   flex-direction: row;
   justify-content: start;
+  align-items: center;
   padding: 8px 12px;
   border-radius: 99px;
   text-align: left;
@@ -1820,6 +1821,17 @@ dialog:not(.turned) .turn span + span,
 
   .tools {
     gap: 18px;
+  }
+}
+
+/* Very large monitors, where the code would leave no room for the words. */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  #wish .inside {
+    max-width: 2240px;
+  }
+
+  textarea {
+    font-size: 144px;
   }
 }
 
