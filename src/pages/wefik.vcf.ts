@@ -1,42 +1,34 @@
+import { readFileSync } from 'node:fs';
 import type { APIRoute } from 'astro';
-import { profile, contact, socials } from '~/config/site';
+import { groups, site } from '~/config/site';
 
-export const prerender = true;
-
-/**
- * Downloadable contact card.
- *
- * Built from the same config as the page, so the details can never drift.
- * vCard 3.0 is the version iOS and Android both import without complaint.
- *
- * Lines are joined with CRLF because RFC 6350 requires it, and some
- * Android importers genuinely reject bare newlines.
- */
+/** Contact card (vCard 3.0, which iPhone and Android both import). */
 export const GET: APIRoute = () => {
-  const phone = contact.whatsappNumber.replace(/[^\d+]/g, '');
+  const photo = readFileSync('public/apple-touch-icon.png').toString('base64');
+  const profiles = groups.find((g) => g.id === 'follow')!.links;
 
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `N:;${profile.name};;;`,
-    `FN:${profile.name}`,
-    `ORG:${profile.legalName}`,
-    `TITLE:${profile.tagline}`,
-    `NOTE:${profile.intro}`,
-    `EMAIL;TYPE=INTERNET,WORK:${contact.email}`,
-    `TEL;TYPE=WORK,VOICE:${phone}`,
-    `ADR;TYPE=WORK:;;;Kolkata;;;India`,
-    `URL:${profile.primaryUrl}`,
-    `URL;TYPE=Links:${profile.url}`,
-    ...socials.map((s) => `X-SOCIALPROFILE;TYPE=${s.label}:${s.href}`),
-    `REV:${new Date().toISOString()}`,
+    `N:;${site.name};;;`,
+    `FN:${site.name}`,
+    `ORG:${site.legalName}`,
+    'X-ABShowAs:COMPANY',
+    `NOTE:${site.tagline}`,
+    `EMAIL;TYPE=INTERNET,WORK:${site.email}`,
+    `TEL;TYPE=WORK,CELL:${site.phone.replaceAll(' ', '')}`,
+    'ADR;TYPE=WORK:;;;Kolkata;;;India',
+    `URL:${site.home}`,
+    `item1.URL:${site.url}`,
+    'item1.X-ABLabel:All links',
+    ...profiles.map((p) => `X-SOCIALPROFILE;TYPE=${p.name.toLowerCase()}:${p.href}`),
+    // Long lines continue on the next one after a space.
+    `PHOTO;ENCODING=b;TYPE=PNG:${photo}`.match(/.{1,74}/g)!.join('\r\n '),
     'END:VCARD',
+    '',
   ];
 
   return new Response(lines.join('\r\n'), {
-    headers: {
-      'Content-Type': 'text/vcard; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="WEFIK.vcf"',
-    },
+    headers: { 'Content-Type': 'text/vcard; charset=utf-8' },
   });
 };

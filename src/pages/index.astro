@@ -1,213 +1,224 @@
 ---
+import Icon from '~/components/Icon.astro';
+import Mark from '~/components/Mark.astro';
+import Row from '~/components/Row.astro';
+import { bookACall, groups, site } from '~/config/site';
 import Base from '~/layouts/Base.astro';
-import Backdrop from '~/components/Backdrop.astro';
-import IdentityPanel from '~/components/IdentityPanel.astro';
-import FeaturedCard from '~/components/FeaturedCard.astro';
-import ProductCard from '~/components/ProductCard.astro';
-import SocialRow from '~/components/SocialRow.astro';
-import LinkRow from '~/components/LinkRow.astro';
-import SectionHeading from '~/components/SectionHeading.astro';
-import ContactBlock from '~/components/ContactBlock.astro';
-import Footer from '~/components/Footer.astro';
-import Motion from '~/components/Motion.astro';
+import { encode } from '~/lib/qr';
+import { draw, unpack } from '~/lib/qr-draw';
 
-import { featured, products, socials, groups } from '~/config/site';
-
-const explore = groups.find((g) => g.id === 'explore')!;
-const elsewhere = groups.find((g) => g.id === 'elsewhere')!;
+const qr = encode(site.url);
+const host = new URL(site.url).host;
 ---
 
 <Base>
-  <Backdrop />
+  <a class="skip" href="#links">Skip to links</a>
 
-  <div class="shell">
-    <div class="layout">
-      {/* ---- Movement 1: identity ---- */}
-      <div class="layout__identity" data-section>
-        <IdentityPanel />
+  <div class="page">
+  <div class="stage">
+    <header>
+      <h1>{site.name}</h1>
+      <a class="badge" href={site.home} target="_blank" rel="noopener" aria-label="WEFIK website"><Mark /></a>
+      <p>{site.tagline}</p>
+      <a class="cta" href={bookACall.href} target="_blank" rel="noopener">
+        <span class="pill">{bookACall.name}</span><span class="neck"></span><span class="knob"><Icon name="arrow" /></span>
+      </a>
+    </header>
+
+    {/* A sheet that slides up on phones, part of the panel on bigger screens. */}
+    <aside id="share" popover aria-label="Share WEFIK">
+      <div class="qr" data-home={qr}>
+        <svg viewBox="0 0 29 29" role="img" aria-label={`QR code for ${host}`}><path d={draw(unpack(qr))}></path></svg>
+        <span class="disc"><Mark /></span>
       </div>
+      <p class="qr-text">
+        <strong>{host}</strong>
+        <span>Scan to open this page</span>
+      </p>
+      <div class="actions">
+        <button type="button" data-share hidden>Share the full list</button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(site.url)}`} target="_blank" rel="noopener" data-whatsapp>Send on WhatsApp</a>
+        <a href="/wefik.vcf" download="WEFIK.vcf">Save contact</a>
+      </div>
+      <button class="close" type="button" popovertarget="share" popovertargetaction="hide" aria-label="Close"><Icon name="close" /></button>
+    </aside>
+  </div>
 
-      {/* ---- Movements 2-4: the links ---- */}
-      <main id="main" class="layout__links">
-        <section class="block" aria-labelledby="featured-h" data-section>
-          <div id="featured-h" class="sr-only">Featured destinations</div>
-          <div class="stack">
-            {featured.map((link, i) => <FeaturedCard link={link} order={i} />)}
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="products-h" data-section>
-          <SectionHeading title="Our Products" note="Software we design, build and run" />
-          <h2 id="products-h" class="sr-only">Our products</h2>
-          <div class="grid-products">
-            {products.map((p, i) => <ProductCard product={p} order={i} />)}
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="explore-h" data-section>
-          <SectionHeading title={explore.title} note={explore.note} />
-          <h2 id="explore-h" class="sr-only">{explore.title}</h2>
-          <div class="grid-two">
-            {explore.links.map((l, i) => <LinkRow link={l} order={i} />)}
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="social-h" data-section>
-          <SectionHeading title="Follow" count={socials.length} />
-          <h2 id="social-h" class="sr-only">Social accounts</h2>
-          <SocialRow />
-        </section>
-
-        <section class="block" aria-labelledby="elsewhere-h" data-section>
-          <SectionHeading
-            title={elsewhere.title}
-            note={elsewhere.note}
-            count={elsewhere.links.length}
-          />
-          <h2 id="elsewhere-h" class="sr-only">{elsewhere.title}</h2>
-          <div class="grid-two grid-two--tight">
-            {
-              elsewhere.links.map((l, i) => (
-                <LinkRow link={l} order={i} variant="compact" />
-              ))
-            }
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="contact-h" data-section>
-          <SectionHeading title="Get in Touch" />
-          <h2 id="contact-h" class="sr-only">Contact</h2>
-          <ContactBlock />
-        </section>
-
-        <div data-section>
-          <Footer />
+  <div class="dock">
+    <div class="chain">
+      <a class="shape home" href={site.home} target="_blank" rel="noopener" aria-label="WEFIK website"><Mark /></a>
+      <span class="neck"></span>
+      <fieldset class="shape">
+        <legend class="sr-only">Show and copy</legend>
+        <div class="switch">
+          <label><input type="radio" name="show" value="handle" checked /><span>Handles</span></label>
+          <label><input type="radio" name="show" value="link" /><span>Links</span></label>
         </div>
-      </main>
+      </fieldset>
+      <span class="neck"></span>
+      <button class="shape all words" type="button" data-copy><span>Copy all</span></button>
+      <span class="neck"></span>
+      <button class="shape open-share" type="button" popovertarget="share" aria-label="Share"><span><Icon name="share" /></span></button>
+      <a class="shape call" href={bookACall.href} target="_blank" rel="noopener"><span>Book a call</span><span><Icon name="arrow" /></span></a>
     </div>
   </div>
 
-  <Motion />
+  <main id="links">
+    {
+      groups.map(({ id, title, links }) => (
+        <section id={id} aria-labelledby={`${id}-title`}>
+          <div class="head">
+            <h2 id={`${id}-title`}>{title}</h2>
+            <button class="words" type="button" data-copy aria-label={`Copy all ${links.length} from ${title}`}>
+              <span>Copy all {links.length}</span>
+            </button>
+          </div>
+          <ul role="list">
+            {links.map((link, i) => <Row link={link} i={i} />)}
+          </ul>
+        </section>
+      ))
+    }
+  </main>
+
+  <footer>
+    <span>© {new Date().getFullYear()} {site.legalName}</span>
+    <span>QR code for print: <a href="/qr.svg" download="wefik-qr.svg">SVG</a>, <a href="/qr.png" download="wefik-qr.png">PNG</a></span>
+  </footer>
+  </div>
+
+  <p class="sr-only" role="status"></p>
+  <noscript><style>[data-copy], .row .neck, .all + .neck { display: none; }</style></noscript>
 </Base>
 
-<style>
-  .shell {
-    position: relative;
-    z-index: 1;
-    /* Comfortable gutters on every size, safe-area aware for notched phones. */
-    padding-inline: max(1.15rem, env(safe-area-inset-left));
-    padding-block: clamp(2.25rem, 7vh, 4.5rem);
-  }
+<script>
+  import { draw, unpack } from '~/lib/qr-draw';
 
-  .layout {
-    margin-inline: auto;
-    width: 100%;
-    max-width: 34rem;
-  }
+  const $ = <T extends Element = HTMLElement>(selector: string, within: ParentNode = document) =>
+    within.querySelector<T>(selector)!;
 
-  /* Tablets get a wider column so the three products sit in one row
-     instead of breaking 2 + 1 with an orphan. */
-  @media (min-width: 680px) and (max-width: 1023px) {
-    .layout {
-      max-width: 42rem;
+  /* ---- Copy and share ---- */
+
+  const linksShown = () => $<HTMLInputElement>('[name=show][value=link]').checked;
+
+  /** Exactly what the row shows: its handle, or its full address. */
+  const value = (row: HTMLElement) =>
+    (!linksShown() && row.dataset.handle) || $<HTMLAnchorElement>('a', row).href.replace('mailto:', '');
+
+  const list = (rows: HTMLElement[]) => rows.map((row) => `${row.dataset.name}: ${value(row)}`).join('\n');
+
+  const everything = () => {
+    const rows = [...document.querySelectorAll<HTMLElement>('.row')];
+    const shown = rows.filter((row) => linksShown() || row.dataset.handle);
+    return `WEFIK\n${list(shown)}\n\nAll links: ${$('link[rel=canonical]').getAttribute('href')}`;
+  };
+
+  const write = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Browsers inside other apps often block the line above.
+      const box = document.createElement('textarea');
+      box.value = text;
+      box.readOnly = true;
+      box.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.append(box);
+      box.select();
+      box.setSelectionRange(0, text.length);
+      const done = document.execCommand('copy');
+      box.remove();
+      return done;
     }
+  };
+
+  let clear = 0;
+  document.addEventListener('click', async ({ target }) => {
+    const button = (target as Element).closest<HTMLElement>('[data-copy]');
+    if (!button) return;
+    const row = button.closest<HTMLElement>('.row');
+    const section = button.closest('section');
+    const text = row
+      ? value(row)
+      : section
+        ? list([...section.querySelectorAll<HTMLElement>('.row')])
+        : everything();
+    const done = await write(text);
+
+    document.querySelectorAll('[data-state]').forEach((el) => el.removeAttribute('data-state'));
+    const shown = row ?? button;
+    shown.dataset.state = done ? 'done' : 'failed';
+    $('[role=status]').textContent = done ? `Copied ${row ? text : 'the list'}` : 'Could not copy. Press and hold the link instead.';
+    clearTimeout(clear);
+    clear = window.setTimeout(() => {
+      shown.removeAttribute('data-state');
+      $('[role=status]').textContent = '';
+    }, 1800);
+  });
+
+  const share = $<HTMLButtonElement>('[data-share]');
+  const whatsapp = $<HTMLAnchorElement>('[data-whatsapp]');
+  whatsapp.addEventListener('click', () => {
+    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(everything())}`;
+  });
+  const canShare = 'share' in navigator;
+  if (canShare) {
+    share.hidden = false;
+    // Rejects when the visitor closes the share sheet. Nothing to do then.
+    share.addEventListener('click', () => navigator.share({ text: everything() }).catch(() => {}));
+  }
+  if (!('popover' in HTMLElement.prototype)) {
+    $('.open-share').addEventListener('click', () => (canShare ? share : whatsapp).click());
   }
 
-  /* --- Desktop: a fixed identity column beside scrolling links.
-     This is the layout doing real work rather than the phone view
-     stretched wide. --- */
-  @media (min-width: 1024px) {
-    .shell {
-      padding-inline: 2.5rem;
+  /* ---- Point at a link and the QR code becomes that link ---- */
+
+  const qr = $('.qr');
+  const path = $<SVGPathElement>('path', qr);
+  const icon = $('.disc', qr);
+  const [title, note] = document.querySelectorAll<HTMLElement>('.qr-text > *');
+  const home = { code: qr.dataset.home!, icon: icon.innerHTML, title: title.textContent, note: note.textContent };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let shown = home.code;
+  let frame = 0;
+  let leave = 0;
+
+  const turnInto = (code: string) => {
+    const [from, to] = [unpack(shown), unpack(code)];
+    const start = performance.now();
+    shown = code;
+    cancelAnimationFrame(frame);
+    const step = (now: number) => {
+      const t = still.matches ? 1 : Math.min(1, (now - start) / 420);
+      path.setAttribute('d', draw(to, from, t));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+
+  const point = (row: HTMLElement | null) => {
+    const code = row?.dataset.qr ?? home.code;
+    if (code === shown) return;
+    turnInto(code);
+    icon.innerHTML = row ? $('.disc, .logo', row).innerHTML : home.icon;
+    title.textContent = row ? (row.dataset.handle ?? row.dataset.name!) : home.title;
+    title.style.setProperty('--n', String(title.textContent!.length));
+    note.textContent = row ? `Scan to open ${row.dataset.name}` : home.note;
+  };
+
+  if (matchMedia('(min-width: 1024px) and (hover: hover)').matches) {
+    home.note = note.textContent = 'Scan to open this page, or point at a link to get its code';
+    const main = $('main');
+    for (const type of ['pointerover', 'focusin'] as const) {
+      main.addEventListener(type, ({ target }) => {
+        const row = (target as Element).closest<HTMLElement>('.row');
+        if (!row) return;
+        clearTimeout(leave);
+        point(row);
+      });
     }
-
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 23rem) minmax(0, 32rem);
-      gap: clamp(3rem, 6vw, 6rem);
-      justify-content: center;
-      max-width: 72rem;
-      align-items: start;
-    }
+    main.addEventListener('pointerleave', () => {
+      leave = window.setTimeout(() => point(null), 1500);
+    });
   }
-
-  @media (min-width: 1440px) {
-    .layout {
-      grid-template-columns: minmax(0, 25rem) minmax(0, 34rem);
-      max-width: 78rem;
-    }
-  }
-
-  .layout__identity {
-    margin-bottom: 2.75rem;
-  }
-
-  /* The grid item is the sticky element: its grid area spans the full
-     row height, so it has somewhere to travel while the links scroll. */
-  @media (min-width: 1024px) {
-    .layout__identity {
-      margin-bottom: 0;
-      position: sticky;
-      top: clamp(2.5rem, 8vh, 6rem);
-      align-self: start;
-    }
-  }
-
-  .layout__links {
-    display: flex;
-    flex-direction: column;
-    gap: 2.4rem;
-  }
-
-  .block {
-    scroll-margin-top: 2rem;
-  }
-
-  .stack {
-    display: grid;
-    gap: 0.7rem;
-  }
-
-  /* Products: one column on phones, two from 560px, three on desktop
-     where the column is wide enough to keep them legible. */
-  .grid-products {
-    display: grid;
-    gap: 0.7rem;
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 560px) {
-    .grid-products {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  /* Three across as soon as the column is wide enough to keep each
-     card's description readable. */
-  @media (min-width: 680px) {
-    .grid-products {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .grid-two {
-    display: grid;
-    gap: 0.55rem;
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 440px) {
-    .grid-two {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  /* The Elsewhere labels are short enough to pair up on a phone, which
-     keeps eight listings from turning into a long scroll. */
-  @media (min-width: 360px) {
-    .grid-two--tight {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.5rem;
-    }
-  }
-</style>
+</script>

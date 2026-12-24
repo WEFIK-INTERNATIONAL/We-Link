@@ -1,110 +1,82 @@
 ---
 import '~/styles/global.css';
-import { profile, seo, socials, featured, contact } from '~/config/site';
+import { groups, site } from '~/config/site';
 
-const canonical = profile.url;
+interface Props {
+  title?: string;
+  /** For pages that should stay out of search results. */
+  hidden?: boolean;
+}
 
-/**
- * Organisation + ProfilePage structured data. sameAs lists every official
- * account so search engines can tie the profiles together.
- */
+const { title = site.title, hidden = false } = Astro.props;
+
+// Tells search engines that all these accounts belong to WEFIK.
+const profiles = groups
+  .filter((g) => g.id === 'follow' || g.id === 'also')
+  .flatMap((g) => g.links.map((l) => l.href));
+
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': `${canonical}/#organization`,
-      name: profile.name,
-      legalName: profile.legalName,
-      description: profile.intro,
-      url: profile.primaryUrl,
-      logo: `${canonical}/icon-512.png`,
-      email: contact.email,
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'Kolkata',
-        addressCountry: 'IN',
-      },
-      sameAs: [
-        ...featured.map((f) => f.href),
-        ...socials.map((s) => s.href),
-      ],
-    },
-    {
-      '@type': 'ProfilePage',
-      '@id': `${canonical}/#webpage`,
-      url: canonical,
-      name: seo.title,
-      description: seo.description,
-      about: { '@id': `${canonical}/#organization` },
-      inLanguage: 'en-IN',
-    },
-  ],
+  '@type': 'ProfilePage',
+  url: site.url,
+  name: site.title,
+  description: site.description,
+  inLanguage: 'en-IN',
+  mainEntity: {
+    '@type': 'Organization',
+    '@id': `${site.home}#organization`,
+    name: site.name,
+    legalName: site.legalName,
+    slogan: site.tagline,
+    url: site.home,
+    logo: `${site.url}/icon-512.png`,
+    email: site.email,
+    telephone: site.phone.replaceAll(' ', ''),
+    address: { '@type': 'PostalAddress', addressLocality: 'Kolkata', addressCountry: 'IN' },
+    sameAs: profiles,
+  },
 };
 ---
 
 <!doctype html>
-<html lang="en-IN" class="no-js">
+<html lang="en-IN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
 
-    <title>{seo.title}</title>
-    <meta name="description" content={seo.description} />
-    <link rel="canonical" href={canonical} />
+    {
+      hidden ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <meta name="description" content={site.description} />
+          <link rel="canonical" href={site.url} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={site.name} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={site.description} />
+          <meta property="og:url" content={site.url} />
+          <meta property="og:locale" content="en_IN" />
+          <meta property="og:image" content={`${site.url}/og.png`} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content="WEFIK links: every official profile and handle" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+        </>
+      )
+    }
 
-    <meta name="theme-color" content={seo.themeColor} />
-    <meta name="color-scheme" content="dark" />
-
-    <!-- The one font file, fetched in parallel with the HTML. -->
-    <link
-      rel="preload"
-      href="/fonts/geist-var.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
+    <meta name="theme-color" content="#edefec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href="/fonts/neue-montreal-medium.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-
-    <meta property="og:type" content="profile" />
-    <meta property="og:site_name" content={profile.name} />
-    <meta property="og:title" content={seo.title} />
-    <meta property="og:description" content={seo.description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content={seo.locale} />
-    <meta property="og:image" content={`${canonical}/og.png`} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={seo.ogImageAlt} />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={seo.title} />
-    <meta name="twitter:description" content={seo.description} />
-    <meta name="twitter:image" content={`${canonical}/og.png`} />
-
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
-
-    {/* Swap the no-js class before first paint so reveals stay hidden
-        only when JavaScript can actually animate them. */}
-    <script is:inline>
-      document.documentElement.classList.remove('no-js');
-      document.documentElement.classList.add('reveal-ready');
-    </script>
   </head>
-
   <body>
-    <a
-      href="#main"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-lime-400 focus:px-4 focus:py-2 focus:font-medium focus:text-ink-950"
-    >
-      Skip to links
-    </a>
     <slot />
   </body>
 </html>

@@ -1,0 +1,69 @@
+---
+/**
+ * One link: tap the pill to open it, tap the round button to copy it.
+ * Links without an icon are products, which show their logo instead.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { short, type Link } from '~/config/site';
+import { encode } from '~/lib/qr';
+import Icon from './Icon.astro';
+
+interface Props {
+  link: Link;
+  /** Place in its section, so rows move one after another. */
+  i: number;
+}
+
+const { link, i } = Astro.props;
+const { name, handle, note, href, icon, slugs } = link;
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/product-*', { eager: true });
+const logo = Object.entries(files).find(([path]) => path.includes(`product-${slugs[0]}.`))?.[1].default;
+
+// https://www.instagram.com/wefik.in/ reads as "instagram.com/" over "wefik.in".
+const [, scheme, address] = href.match(/^(https:\/\/|mailto:)(?:www\.)?(.+?)\/?$/)!;
+const cut = address.lastIndexOf('/') + 1;
+const web = href.startsWith('http');
+---
+
+<li
+  class={icon ? 'row' : 'row tile'}
+  style={`--i:${i}`}
+  data-name={name}
+  data-handle={handle}
+  data-qr={encode(short(link))}
+>
+  <a class="pill" href={href} target={web ? '_blank' : undefined} rel={web ? 'noopener' : undefined}>
+    {
+      icon ? (
+        <span class="disc"><Icon name={icon} /></span>
+      ) : (
+        <span class="logo"><Image src={logo!} alt="" width={56} height={56} densities={[1, 2]} /></span>
+      )
+    }
+    <span class="text">
+      <span class="small">
+        <span class="h">{handle ? name : note}</span>
+        <span class="l">{cut ? address.slice(0, cut) : scheme}</span>
+      </span>
+      <span class="big">
+        <span class="h">{handle ?? name}</span>
+        <span class="l">{address.slice(cut)}</span>
+      </span>
+    </span>
+  </a>
+  {
+    icon && (
+      <>
+        <span class="neck" />
+        <button class="knob" type="button" data-copy aria-label={`Copy ${name}`}>
+          <span class="disc">
+            <Icon name="copy" />
+            <Icon name="check" />
+          </span>
+        </button>
+      </>
+    )
+  }
+</li>
