@@ -26,7 +26,7 @@ const host = new URL(site.url).host;
     </header>
 
     {/* A sheet that slides up on phones, part of the panel on bigger screens. */}
-    <aside id="share" popover aria-label="Share WEFIK">
+    <aside id="share" popover tabindex="-1" aria-label="Share WEFIK">
       <div class="qr" data-home={qr}>
         <svg viewBox="0 0 29 29" role="img" aria-label={`QR code for ${host}`}><path d={draw(unpack(qr))}></path></svg>
         <span class="disc"><Mark /></span>
@@ -63,7 +63,7 @@ const host = new URL(site.url).host;
     </div>
   </div>
 
-  <main id="links">
+  <main id="links" tabindex="-1">
     {
       groups.map(({ id, title, links }) => (
         <section id={id} aria-labelledby={`${id}-title`}>
@@ -167,8 +167,29 @@ const host = new URL(site.url).host;
     // Rejects when the visitor closes the share sheet. Nothing to do then.
     share.addEventListener('click', () => navigator.share({ text: everything() }).catch(() => {}));
   }
+  // While the sheet covers the page, keyboards and screen readers stay in it.
+  // The page is released just before closing, so focus can go back to the button.
+  const sheet = $('#share');
+  const opener = $('.open-share');
+  const behind = document.querySelectorAll<HTMLElement>('.skip, .stage header, .dock, main, footer');
+  const cover = (on: boolean) => {
+    behind.forEach((el) => (el.inert = on));
+    on ? sheet.setAttribute('role', 'dialog') : sheet.removeAttribute('role');
+  };
+  sheet.addEventListener('beforetoggle', ({ newState }) => newState === 'closed' && cover(false));
+  sheet.addEventListener('toggle', ({ newState }) => {
+    if (newState === 'open') {
+      cover(true);
+      sheet.focus();
+    } else if (document.activeElement === document.body) {
+      opener.focus();
+    }
+  });
+  // Unfolding a phone moves its content into the page, so close it first.
+  matchMedia('(min-width: 680px) and (min-height: 501px)').addEventListener('change', () => sheet.hidePopover?.());
+
   if (!('popover' in HTMLElement.prototype)) {
-    $('.open-share').addEventListener('click', () => (canShare ? share : whatsapp).click());
+    opener.addEventListener('click', () => (canShare ? share : whatsapp).click());
   }
 
   /* ---- Point at a link and the QR code becomes that link ---- */

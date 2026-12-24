@@ -22,7 +22,7 @@ const files = import.meta.glob<{ default: ImageMetadata }>('../assets/product-*'
 const logo = Object.entries(files).find(([path]) => path.includes(`product-${slugs[0]}.`))?.[1].default;
 
 // https://www.instagram.com/wefik.in/ reads as "instagram.com/" over "wefik.in".
-const [, scheme, address] = href.match(/^(https:\/\/|mailto:)(?:www\.)?(.+?)\/?$/)!;
+const [, scheme, address] = href.match(/^(\w+:(?:\/\/)?)(?:www\.)?(.+?)\/?$/)!;
 const cut = address.lastIndexOf('/') + 1;
 const web = href.startsWith('http');
 ---

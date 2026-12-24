@@ -147,6 +147,11 @@ img {
   outline-offset: 3px;
 }
 
+/* Focused by script or the skip link, only as a starting point. */
+[tabindex='-1'] {
+  outline: none;
+}
+
 .sr-only,
 .skip:not(:focus) {
   position: absolute;
@@ -370,7 +375,8 @@ img {
     color: var(--hover-text);
   }
 
-  .row:hover :is(.small, .small::after) {
+  .row:hover .small,
+  .row[data-state]:hover .small::after {
     color: inherit;
   }
 
@@ -487,8 +493,8 @@ footer {
 footer a {
   color: var(--text);
   display: inline-block;
-  padding: 14px 4px;
-  margin: -14px -4px;
+  padding: 14px 10px;
+  margin: -14px -10px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -823,7 +829,7 @@ h1 {
   }
 
   #share::backdrop {
-    background: #0a0f04a6;
+    background: #0a0a0a80;
   }
 
   .qr {
@@ -922,7 +928,7 @@ h1 {
   }
 
   .dock {
-    --h: 52px;
+    --h: 56px;
 
     left: 212px;
   }
@@ -1188,6 +1194,11 @@ h1 {
     padding: 14px;
   }
 
+  /* Leaves room for a two-line note without making the tiles taller. */
+  .logo {
+    width: 44px;
+  }
+
   #also {
     grid-area: 3 / 1;
   }
@@ -1206,6 +1217,10 @@ h1 {
     --h: 64px;
   }
 
+  .logo {
+    width: 52px;
+  }
+
   .row:not(.tile) .big {
     font-size: 17px;
   }
@@ -1214,6 +1229,12 @@ h1 {
 @media (min-width: 2200px) and (min-height: 1100px) {
   :root {
     --zoom: 1.25;
+  }
+}
+
+@media print {
+  .dock {
+    display: none;
   }
 }
 
