@@ -31,15 +31,21 @@ export interface Link {
   icon?: IconName;
   /**
    * links.wefik.in/<slug>. Add as many as people might guess. The first one
-   * goes in the QR code, which has room for nine letters.
+   * goes in the QR code; the shortest one in addresses like /ig+yt. Never
+   * change or remove one: it may be printed, or in somebody's chat.
    */
   slugs: string[];
+  /** Other words people may use when they look for it. Never shown. */
+  about?: string;
 }
 
 export const bookACall: Link = {
   name: 'Book a free call',
+  note: 'Tell us your idea',
   href: 'https://www.wefik.in/contact',
+  icon: 'phone',
   slugs: ['call', 'book', 'contact', 'email', 'mail'],
+  about: 'idea talk meeting quote price cost hire project build make website app design branding shopify marketing help sell online',
 };
 
 export const groups: { id: string; title: string; links: Link[] }[] = [
@@ -47,46 +53,47 @@ export const groups: { id: string; title: string; links: Link[] }[] = [
     id: 'contact',
     title: 'Website and contact',
     links: [
-      { name: 'Website', handle: 'wefik.in', href: site.home, icon: 'globe', slugs: ['website', 'site', 'web'] },
-      { name: 'Store', handle: 'wefik.world', href: 'https://www.wefik.world/', icon: 'store', slugs: ['store', 'shop'] },
-      { name: 'WhatsApp', handle: site.phone, href: 'https://wa.me/919609653522', icon: 'whatsapp', slugs: ['whatsapp', 'wa'] },
-      { name: 'Email', handle: site.email, href: `mailto:${site.email}`, icon: 'mail', slugs: [] },
+      bookACall,
+      { name: 'Website', handle: 'wefik.in', href: site.home, icon: 'globe', slugs: ['website', 'site', 'web'], about: 'home company agency' },
+      { name: 'Store', handle: 'wefik.world', href: 'https://www.wefik.world/', icon: 'store', slugs: ['store', 'shop'], about: 'buy purchase order' },
+      { name: 'WhatsApp', handle: site.phone, href: 'https://wa.me/919609653522', icon: 'whatsapp', slugs: ['whatsapp', 'wa'], about: 'chat message phone number' },
+      { name: 'Email', handle: site.email, href: `mailto:${site.email}`, icon: 'mail', slugs: [], about: 'mail id address write' },
     ],
   },
   {
     id: 'follow',
     title: 'Follow us',
     links: [
-      { name: 'Instagram', handle: '@wefik.in', href: 'https://www.instagram.com/wefik.in/', icon: 'instagram', slugs: ['instagram', 'ig', 'insta'] },
-      { name: 'LinkedIn', handle: 'wefik', href: 'https://www.linkedin.com/company/wefik/', icon: 'linkedin', slugs: ['linkedin', 'in'] },
-      { name: 'X', handle: '@wefikindia', href: 'https://x.com/wefikindia', icon: 'x', slugs: ['x', 'twitter'] },
-      { name: 'YouTube', handle: '@wefikinternational', href: 'https://www.youtube.com/@wefikinternational', icon: 'youtube', slugs: ['youtube', 'yt'] },
-      { name: 'Facebook', handle: '@wefikinternational', href: 'https://www.facebook.com/wefikinternational/', icon: 'facebook', slugs: ['facebook', 'fb'] },
+      { name: 'Instagram', handle: '@wefik.in', href: 'https://www.instagram.com/wefik.in/', icon: 'instagram', slugs: ['instagram', 'ig', 'insta'], about: 'photos reels social follow' },
+      { name: 'LinkedIn', handle: 'wefik', href: 'https://www.linkedin.com/company/wefik/', icon: 'linkedin', slugs: ['linkedin', 'in'], about: 'social follow' },
+      { name: 'X', handle: '@wefikindia', href: 'https://x.com/wefikindia', icon: 'x', slugs: ['x', 'twitter'], about: 'tweets social follow' },
+      { name: 'YouTube', handle: '@wefikinternational', href: 'https://www.youtube.com/@wefikinternational', icon: 'youtube', slugs: ['youtube', 'yt'], about: 'videos watch social follow' },
+      { name: 'Facebook', handle: '@wefikinternational', href: 'https://www.facebook.com/wefikinternational/', icon: 'facebook', slugs: ['facebook', 'fb'], about: 'social follow' },
       { name: 'Threads', handle: '@wefik.in', href: 'https://www.threads.com/@wefik.in', icon: 'threads', slugs: ['threads', 'th'] },
-      { name: 'Telegram', handle: '@wefikofficial', href: 'https://t.me/wefikofficial', icon: 'telegram', slugs: ['telegram', 'tg'] },
-      { name: 'Discord', handle: 'discord.gg/SWCdZ3ZKHd', href: 'https://discord.gg/SWCdZ3ZKHd', icon: 'discord', slugs: ['discord', 'dc'] },
+      { name: 'Telegram', handle: '@wefikofficial', href: 'https://t.me/wefikofficial', icon: 'telegram', slugs: ['telegram', 'tg'], about: 'chat channel' },
+      { name: 'Discord', handle: 'discord.gg/SWCdZ3ZKHd', href: 'https://discord.gg/SWCdZ3ZKHd', icon: 'discord', slugs: ['discord', 'dc'], about: 'chat community' },
     ],
   },
   {
     id: 'products',
     title: 'Our products',
     links: [
-      { name: 'WeClip', note: 'AI video editing', href: 'https://www.wefik.in/products/weclip', slugs: ['weclip'] },
-      { name: 'Tillivo', note: 'Inventory and billing', href: 'https://www.wefik.in/products/tillivo', slugs: ['tillivo'] },
-      { name: 'WEFIK HRMS', note: 'HR management', href: 'https://www.wefik.in/products/wefik-hrms', slugs: ['hrms'] },
-      { name: 'ZuEat', note: 'Restaurant management', href: 'https://www.wefik.in/products/zueat', slugs: ['zueat'] },
-      { name: 'WeFu', note: 'AI chatbot and support', href: 'https://www.wefik.in/products/wefu', slugs: ['wefu'] },
-      { name: 'Kuracode', note: 'Productivity tools', href: 'https://www.wefik.in/products/kuracode', slugs: ['kuracode'] },
+      { name: 'WeClip', note: 'AI video editing', href: 'https://www.wefik.in/products/weclip', slugs: ['weclip'], about: 'clips shorts reels creator' },
+      { name: 'Tillivo', note: 'Inventory and billing', href: 'https://www.wefik.in/products/tillivo', slugs: ['tillivo'], about: 'stock shop store retail sales pos' },
+      { name: 'WEFIK HRMS', note: 'HR management', href: 'https://www.wefik.in/products/wefik-hrms', slugs: ['hrms'], about: 'employees staff attendance leave' },
+      { name: 'ZuEat', note: 'Restaurant management', href: 'https://www.wefik.in/products/zueat', slugs: ['zueat'], about: 'cafe kitchen food table booking billing' },
+      { name: 'WeFu', note: 'AI chatbot and support', href: 'https://www.wefik.in/products/wefu', slugs: ['wefu'], about: 'customer help' },
+      { name: 'Kuracode', note: 'Productivity tools', href: 'https://www.wefik.in/products/kuracode', slugs: ['kuracode'], about: 'browser extensions chrome' },
     ],
   },
   {
     id: 'pages',
     title: 'On wefik.in',
     links: [
-      { name: 'Our work', note: 'Projects and case studies', href: 'https://www.wefik.in/works', icon: 'briefcase', slugs: ['work'] },
-      { name: 'All products', note: 'Everything we build', href: 'https://www.wefik.in/products', icon: 'grid', slugs: ['products'] },
-      { name: 'Blog', note: 'Articles', href: 'https://www.wefik.in/blogs', icon: 'pen', slugs: ['blog'] },
-      { name: 'Careers', note: 'Work with us', href: 'https://www.wefik.in/careers', icon: 'users', slugs: ['careers', 'jobs'] },
+      { name: 'Our work', note: 'Projects and case studies', href: 'https://www.wefik.in/works', icon: 'briefcase', slugs: ['work'], about: 'portfolio examples clients' },
+      { name: 'All products', note: 'Everything we build', href: 'https://www.wefik.in/products', icon: 'grid', slugs: ['products'], about: 'software' },
+      { name: 'Blog', note: 'Articles', href: 'https://www.wefik.in/blogs', icon: 'pen', slugs: ['blog'], about: 'read news tips' },
+      { name: 'Careers', note: 'Work with us', href: 'https://www.wefik.in/careers', icon: 'users', slugs: ['careers', 'jobs'], about: 'hiring vacancy join team internship' },
     ],
   },
   {
@@ -111,7 +118,7 @@ export const groups: { id: string; title: string; links: Link[] }[] = [
  */
 export const redirects: Record<string, { status: 307; destination: string }> = {};
 
-for (const { slugs, href } of [bookACall, ...groups.flatMap((g) => g.links)]) {
+for (const { slugs, href } of groups.flatMap((g) => g.links)) {
   for (const slug of slugs) {
     if (redirects[`/${slug}`]) throw new Error(`Two links use /${slug}`);
     redirects[`/${slug}`] = { status: 307, destination: href };
@@ -121,3 +128,22 @@ for (const { slugs, href } of [bookACall, ...groups.flatMap((g) => g.links)]) {
 /** The short address of a link, or the link itself if it has no slug. */
 export const short = ({ slugs, href }: Link) =>
   slugs[0] ? `${site.url}/${slugs[0]}` : href;
+
+/** Its name in addresses that hold several links, like /ig+yt. */
+export const key = ({ name, slugs }: Link) =>
+  slugs.toSorted((a, b) => a.length - b.length)[0] ?? name.toLowerCase();
+
+/** Wishes to tap before anything is typed. Each one must find a link. */
+export const examples = [
+  'I have an idea',
+  'Show me your work',
+  'Software for my restaurant',
+  'Edit my videos',
+  'I want a job',
+];
+
+/** Every word that should find a link: what it is called, and what it is for. */
+export const words = ({ name, note = '', slugs, about = '' }: Link) => ({
+  names: `${name} ${slugs[0] ?? ''}`.trim(),
+  about: [note, ...slugs.slice(1), about].join(' ').trim(),
+});

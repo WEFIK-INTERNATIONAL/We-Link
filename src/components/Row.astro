@@ -5,7 +5,7 @@
  */
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { short, type Link } from '~/config/site';
+import { bookACall, key, short, words, type Link } from '~/config/site';
 import { encode } from '~/lib/qr';
 import Icon from './Icon.astro';
 
@@ -28,10 +28,14 @@ const web = href.startsWith('http');
 ---
 
 <li
-  class={icon ? 'row' : 'row tile'}
+  class:list={['row', { tile: !icon, call: link === bookACall }]}
   style={`--i:${i}`}
   data-name={name}
   data-handle={handle}
+  data-key={key(link)}
+  data-short={short(link)}
+  data-names={words(link).names}
+  data-about={words(link).about}
   data-qr={encode(short(link))}
 >
   <a class="pill" href={href} target={web ? '_blank' : undefined} rel={web ? 'noopener' : undefined}>

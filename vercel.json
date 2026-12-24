@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "trailingSlash": false,
   "cleanUrls": true,
+  "rewrites": [{ "source": "/:links(.*\\+.*)", "destination": "/" }],
   "headers": [
     {
       "source": "/(.*)",

@@ -2,13 +2,26 @@
 import Icon from '~/components/Icon.astro';
 import Mark from '~/components/Mark.astro';
 import Row from '~/components/Row.astro';
-import { bookACall, groups, site } from '~/config/site';
+import { bookACall, examples, groups, site } from '~/config/site';
 import Base from '~/layouts/Base.astro';
 import { encode } from '~/lib/qr';
 import { draw, unpack } from '~/lib/qr-draw';
 
 const qr = encode(site.url);
 const host = new URL(site.url).host;
+const whatsapp = groups.flatMap((g) => g.links).find((l) => l.icon === 'whatsapp')!;
+
+// Scanned with a phone, this opens "new contact" there, without a web page.
+const card = [
+  'BEGIN:VCARD',
+  'VERSION:3.0',
+  `N:${site.name}`,
+  `FN:${site.name}`,
+  `TEL:${site.phone.replaceAll(' ', '')}`,
+  `EMAIL:${site.email}`,
+  `URL:${site.url}`,
+  'END:VCARD',
+].join('\n');
 ---
 
 <Base>
@@ -18,35 +31,34 @@ const host = new URL(site.url).host;
   <div class="stage">
     <header>
       <h1>{site.name}</h1>
-      <a class="badge" href={site.home} target="_blank" rel="noopener" aria-label="WEFIK website"><Mark /></a>
       <p>{site.tagline}</p>
-      <a class="cta" href={bookACall.href} target="_blank" rel="noopener">
-        <span class="pill">{bookACall.name}</span><span class="neck"></span><span class="knob"><Icon name="arrow" /></span>
-      </a>
+      <button class="cta lamp" type="button" aria-haspopup="dialog">
+        <span class="pill">What do you wish for?</span><span class="neck"></span><span class="knob"><Mark /></span>
+      </button>
     </header>
 
-    {/* A sheet that slides up on phones, part of the panel on bigger screens. */}
-    <aside id="share" popover tabindex="-1" aria-label="Share WEFIK">
-      <div class="qr" data-home={qr}>
-        <svg viewBox="0 0 29 29" role="img" aria-label={`QR code for ${host}`}><path d={draw(unpack(qr))}></path></svg>
+    {/* Bigger screens only. Phones open the same code from the bar. */}
+    <div class="panel">
+      <button class="qr" type="button" data-show data-home={qr} aria-label="Show the code big">
+        <svg viewBox="0 0 29 29" aria-hidden="true"><path d={draw(unpack(qr))}></path></svg>
         <span class="disc"><Mark /></span>
-      </div>
+      </button>
       <p class="qr-text">
         <strong>{host}</strong>
         <span>Scan to open this page</span>
       </p>
       <div class="actions">
-        <button type="button" data-share hidden>Share the full list</button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(site.url)}`} target="_blank" rel="noopener" data-whatsapp>Send on WhatsApp</a>
-        <a href="/wefik.vcf" download="WEFIK.vcf">Save contact</a>
+        <button type="button" data-show aria-haspopup="dialog">Share</button>
+        <a href="/wefik.vcf">Save contact</a>
       </div>
-      <button class="close" type="button" popovertarget="share" popovertargetaction="hide" aria-label="Close"><Icon name="close" /></button>
-    </aside>
+    </div>
   </div>
 
   <div class="dock">
     <div class="chain">
-      <a class="shape home" href={site.home} target="_blank" rel="noopener" aria-label="WEFIK website"><Mark /></a>
+      <button class="lamp" type="button" aria-haspopup="dialog" aria-label="What do you wish for? Find a link">
+        <span class="shape"><Mark /></span><span class="neck"></span><span class="shape wide">What do you wish for?</span>
+      </button>
       <span class="neck"></span>
       <fieldset class="shape">
         <legend class="sr-only">Show and copy</legend>
@@ -58,20 +70,27 @@ const host = new URL(site.url).host;
       <span class="neck"></span>
       <button class="shape all words" type="button" data-copy><span>Copy all</span></button>
       <span class="neck"></span>
-      <button class="shape open-share" type="button" popovertarget="share" aria-label="Share"><span><Icon name="share" /></span></button>
-      <a class="shape call" href={bookACall.href} target="_blank" rel="noopener"><span>Book a call</span><span><Icon name="arrow" /></span></a>
+      <button class="shape open-share" type="button" data-show aria-haspopup="dialog" aria-label="Share"><span><Icon name="share" /></span></button>
+      <a class="shape book" href={bookACall.href} target="_blank" rel="noopener"><span>Book a call</span><span><Icon name="arrow" /></span></a>
     </div>
   </div>
 
   <main id="links" tabindex="-1">
+    {/* Filled by the script below for addresses like /ig+yt. */}
+    <section id="picked" aria-labelledby="picked-title" hidden>
+      <div class="head">
+        <h2 id="picked-title">Picked for you</h2>
+        <button class="words" type="button" data-copy aria-label="Copy all from Picked for you"><span>Copy all</span></button>
+      </div>
+      <ul role="list"></ul>
+      <a class="more" href="/">See all WEFIK links</a>
+    </section>
     {
       groups.map(({ id, title, links }) => (
         <section id={id} aria-labelledby={`${id}-title`}>
           <div class="head">
             <h2 id={`${id}-title`}>{title}</h2>
-            <button class="words" type="button" data-copy aria-label={`Copy all ${links.length} from ${title}`}>
-              <span>Copy all {links.length}</span>
-            </button>
+            <button class="words" type="button" data-copy aria-label={`Copy all from ${title}`}><span>Copy all</span></button>
           </div>
           <ul role="list">
             {links.map((link, i) => <Row link={link} i={i} />)}
@@ -88,158 +107,89 @@ const host = new URL(site.url).host;
   </div>
 
   <p class="sr-only" role="status"></p>
-  <noscript><style>[data-copy], .row .neck, .all + .neck { display: none; }</style></noscript>
+
+  <dialog id="wish" aria-label="What do you wish for?">
+    <canvas aria-hidden="true"></canvas>
+    <div class="inside">
+      <div>
+        <textarea
+          rows="1"
+          maxlength="300"
+          placeholder="What do you wish for?"
+          aria-label="Type a link you want, or your idea"
+          enterkeyhint="go"
+          autocomplete="off"
+          spellcheck="false"></textarea>
+        <div class="try">{examples.map((wish) => <button type="button">{wish}</button>)}</div>
+        <ul class="answers" role="list">
+          <li class="row ask">
+            <a class="pill" href={whatsapp.href} target="_blank" rel="noopener">
+              <span class="disc"><Icon name="whatsapp" /></span>
+              <span class="text"><span class="small">Send it to our team on WhatsApp</span><span class="big"></span></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="aside" aria-hidden="true">
+        <div class="qr idle"><svg viewBox="0 0 29 29"><path></path></svg><span class="disc"><Mark /></span></div>
+        <p>Or scan it to open it on your phone</p>
+      </div>
+    </div>
+    <button class="close" type="button" aria-label="Close"><Icon name="close" /></button>
+    <p class="sr-only" role="status"></p>
+  </dialog>
+
+  <dialog id="show" aria-label="Share WEFIK" data-card={encode(card)}>
+    <canvas aria-hidden="true"></canvas>
+    <div class="inside" tabindex="-1" autofocus>
+      <div class="face" aria-live="polite">
+        <div class="qr"><svg viewBox="0 0 29 29" role="img" aria-label="QR code"><path></path></svg><span class="disc"><Mark /></span></div>
+        <p class="qr-text"><strong></strong><span></span></p>
+      </div>
+      <div class="tools">
+        <p id="choose">Tap the links you want to share</p>
+        <div class="choose" role="group" aria-labelledby="choose">
+          <button type="button" aria-pressed="true"><span class="disc"><Mark /></span><span>All links</span></button>
+          <button type="button" aria-pressed="false"><span class="disc"><Icon name="person" /></span><span>Contact</span></button>
+        </div>
+        <div class="actions">
+          <a href="https://wa.me/" target="_blank" rel="noopener" data-whatsapp>Send on WhatsApp</a>
+          <button class="words" type="button" data-address><span>Copy link</span></button>
+          <a href="/wefik.vcf" data-save>Save contact</a>
+          <button type="button" data-share hidden>More</button>
+          <button type="button" data-tap="Turn a blank tap card into a WEFIK card" hidden>Turn a blank tap card into a WEFIK card</button>
+        </div>
+      </div>
+    </div>
+    <button class="turn" type="button"><Icon name="turn" />Turn it round</button>
+    <button class="close" type="button" aria-label="Close"><Icon name="close" /></button>
+    <p class="sr-only" role="status"></p>
+  </dialog>
+
+  <noscript><style>[data-copy], [data-show]:not(.qr), .lamp, .row .neck, .chain > .neck { display: none; }</style></noscript>
+
+  {/* Before the first paint, so that an address like /ig+yt opens as just those two. */}
+  <script is:inline>
+    if (location.pathname.includes('+')) {
+      const rows = [...document.querySelectorAll('main .row')];
+      const names = decodeURIComponent(location.pathname.slice(1)).toLowerCase().split('+');
+      const picked = names
+        .map((name) => rows.find((row) => row.dataset.key === name) ??
+          rows.find((row) => `${row.dataset.names} ${row.dataset.about}`.toLowerCase().split(' ').includes(name)))
+        .filter(Boolean);
+      if (picked.length) {
+        document.querySelector('#picked ul').append(...picked);
+        document.querySelector('#picked').hidden = false;
+        document.querySelector('main').classList.add('few');
+      }
+    }
+  </script>
 </Base>
 
 <script>
-  import { draw, unpack } from '~/lib/qr-draw';
-
-  const $ = <T extends Element = HTMLElement>(selector: string, within: ParentNode = document) =>
-    within.querySelector<T>(selector)!;
-
-  /* ---- Copy and share ---- */
-
-  const linksShown = () => $<HTMLInputElement>('[name=show][value=link]').checked;
-
-  /** Exactly what the row shows: its handle, or its full address. */
-  const value = (row: HTMLElement) =>
-    (!linksShown() && row.dataset.handle) || $<HTMLAnchorElement>('a', row).href.replace('mailto:', '');
-
-  const list = (rows: HTMLElement[]) => rows.map((row) => `${row.dataset.name}: ${value(row)}`).join('\n');
-
-  const everything = () => {
-    const rows = [...document.querySelectorAll<HTMLElement>('.row')];
-    const shown = rows.filter((row) => linksShown() || row.dataset.handle);
-    return `WEFIK\n${list(shown)}\n\nAll links: ${$('link[rel=canonical]').getAttribute('href')}`;
-  };
-
-  const write = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Browsers inside other apps often block the line above.
-      const box = document.createElement('textarea');
-      box.value = text;
-      box.readOnly = true;
-      box.style.cssText = 'position:fixed;top:0;opacity:0';
-      document.body.append(box);
-      box.select();
-      box.setSelectionRange(0, text.length);
-      const done = document.execCommand('copy');
-      box.remove();
-      return done;
-    }
-  };
-
-  let clear = 0;
-  document.addEventListener('click', async ({ target }) => {
-    const button = (target as Element).closest<HTMLElement>('[data-copy]');
-    if (!button) return;
-    const row = button.closest<HTMLElement>('.row');
-    const section = button.closest('section');
-    const text = row
-      ? value(row)
-      : section
-        ? list([...section.querySelectorAll<HTMLElement>('.row')])
-        : everything();
-    const done = await write(text);
-
-    document.querySelectorAll('[data-state]').forEach((el) => el.removeAttribute('data-state'));
-    const shown = row ?? button;
-    shown.dataset.state = done ? 'done' : 'failed';
-    $('[role=status]').textContent = done ? `Copied ${row ? text : 'the list'}` : 'Could not copy. Press and hold the link instead.';
-    clearTimeout(clear);
-    clear = window.setTimeout(() => {
-      shown.removeAttribute('data-state');
-      $('[role=status]').textContent = '';
-    }, 1800);
-  });
-
-  const share = $<HTMLButtonElement>('[data-share]');
-  const whatsapp = $<HTMLAnchorElement>('[data-whatsapp]');
-  whatsapp.addEventListener('click', () => {
-    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(everything())}`;
-  });
-  const canShare = 'share' in navigator;
-  if (canShare) {
-    share.hidden = false;
-    // Rejects when the visitor closes the share sheet. Nothing to do then.
-    share.addEventListener('click', () => navigator.share({ text: everything() }).catch(() => {}));
-  }
-  // While the sheet covers the page, keyboards and screen readers stay in it.
-  // The page is released just before closing, so focus can go back to the button.
-  const sheet = $('#share');
-  const opener = $('.open-share');
-  const behind = document.querySelectorAll<HTMLElement>('.skip, .stage header, .dock, main, footer');
-  const cover = (on: boolean) => {
-    behind.forEach((el) => (el.inert = on));
-    on ? sheet.setAttribute('role', 'dialog') : sheet.removeAttribute('role');
-  };
-  sheet.addEventListener('beforetoggle', ({ newState }) => newState === 'closed' && cover(false));
-  sheet.addEventListener('toggle', ({ newState }) => {
-    if (newState === 'open') {
-      cover(true);
-      sheet.focus();
-    } else if (document.activeElement === document.body) {
-      opener.focus();
-    }
-  });
-  // Unfolding a phone moves its content into the page, so close it first.
-  matchMedia('(min-width: 680px) and (min-height: 501px)').addEventListener('change', () => sheet.hidePopover?.());
-
-  if (!('popover' in HTMLElement.prototype)) {
-    opener.addEventListener('click', () => (canShare ? share : whatsapp).click());
-  }
-
-  /* ---- Point at a link and the QR code becomes that link ---- */
-
-  const qr = $('.qr');
-  const path = $<SVGPathElement>('path', qr);
-  const icon = $('.disc', qr);
-  const [title, note] = document.querySelectorAll<HTMLElement>('.qr-text > *');
-  const home = { code: qr.dataset.home!, icon: icon.innerHTML, title: title.textContent, note: note.textContent };
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let shown = home.code;
-  let frame = 0;
-  let leave = 0;
-
-  const turnInto = (code: string) => {
-    const [from, to] = [unpack(shown), unpack(code)];
-    const start = performance.now();
-    shown = code;
-    cancelAnimationFrame(frame);
-    const step = (now: number) => {
-      const t = still.matches ? 1 : Math.min(1, (now - start) / 420);
-      path.setAttribute('d', draw(to, from, t));
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-  };
-
-  const point = (row: HTMLElement | null) => {
-    const code = row?.dataset.qr ?? home.code;
-    if (code === shown) return;
-    turnInto(code);
-    icon.innerHTML = row ? $('.disc, .logo', row).innerHTML : home.icon;
-    title.textContent = row ? (row.dataset.handle ?? row.dataset.name!) : home.title;
-    title.style.setProperty('--n', String(title.textContent!.length));
-    note.textContent = row ? `Scan to open ${row.dataset.name}` : home.note;
-  };
-
-  if (matchMedia('(min-width: 1024px) and (hover: hover)').matches) {
-    home.note = note.textContent = 'Scan to open this page, or point at a link to get its code';
-    const main = $('main');
-    for (const type of ['pointerover', 'focusin'] as const) {
-      main.addEventListener(type, ({ target }) => {
-        const row = (target as Element).closest<HTMLElement>('.row');
-        if (!row) return;
-        clearTimeout(leave);
-        point(row);
-      });
-    }
-    main.addEventListener('pointerleave', () => {
-      leave = window.setTimeout(() => point(null), 1500);
-    });
-  }
+  import '~/scripts/copy';
+  import '~/scripts/wish';
+  import '~/scripts/show';
+  import '~/scripts/panel';
+  import '~/scripts/offline';
 </script>

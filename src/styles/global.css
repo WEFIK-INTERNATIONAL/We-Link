@@ -19,7 +19,9 @@
   descent-override: 24.8%;
 }
 
-:root {
+/* The views that cover the page are lime, so they stay light in the dark. */
+:root,
+dialog {
   color-scheme: light dark;
 
   --page: #edefec;
@@ -31,7 +33,9 @@
   --hover: #1c1c1c;
   --hover-text: #f9f9f9;
   --dock: #1c1c1c;
+}
 
+:root {
   --lime: #a3e635;
   --ink: #121f04;
   --paper: #f9f9f9;
@@ -236,6 +240,26 @@ img {
 
 .row .disc {
   background: var(--inset);
+}
+
+/* Stands out: the call in the list, and the best answer to a wish. */
+.row.call,
+.answers .row:first-child {
+  --fill: var(--hover);
+
+  color: var(--hover-text);
+}
+
+.row:is(.call, .answers :first-child) :is(.small, .small::after) {
+  color: inherit;
+}
+
+.row:is(.call, .answers :first-child) .disc {
+  background: color-mix(in srgb, var(--hover-text) 14%, transparent);
+}
+
+.answers .row:first-child .pill .icon:not(.line) {
+  fill: currentColor;
 }
 
 .row :is(.pill, .neck, .knob, .disc) {
@@ -517,20 +541,15 @@ footer a {
   outline-color: var(--ink);
 }
 
-.stage header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-}
-
 h1 {
   margin-left: -0.04em;
-  font-size: clamp(64px, 23vw, 96px);
+  /* As wide as the panel. */
+  font-size: clamp(64px, 30.6vw, 150px);
   line-height: 0.82;
   letter-spacing: -0.065em;
 }
 
 .stage header p {
-  grid-column: 1 / -1;
   padding: 10px 0 20px;
   font-size: 19px;
   letter-spacing: -0.02em;
@@ -550,8 +569,8 @@ h1 {
   --h: 56px;
 
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
+  width: 100%;
   color: var(--paper);
 }
 
@@ -562,12 +581,78 @@ h1 {
   height: var(--h);
 }
 
+/* ---------------------------------------------------------------- *
+ * The lamp: a field and the W. Smoke comes out when it is tapped.
+ * ---------------------------------------------------------------- */
+
+.lamp {
+  display: flex;
+  align-items: center;
+}
+
+.lamp .pill {
+  justify-content: start;
+  padding: 0 24px;
+}
+
+.lamp .wide {
+  padding: 0 20px;
+}
+
+/* A blinking cursor says that this is a place to type. */
+.lamp :is(.pill, .wide)::after {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 3px;
+  background: var(--lime);
+  vertical-align: -0.2em;
+  content: '';
+  animation: blink 1.2s steps(1) infinite;
+}
+
+.lamp .pill {
+  display: block;
+  line-height: var(--h);
+  text-align: left;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Rubbing the W makes it grow until the smoke comes. */
+.lamp :has(> .mark) {
+  touch-action: none;
+}
+
+.lamp .mark {
+  scale: calc(1 + var(--rub, 0) * 0.5);
+  transition: scale 0.2s;
+}
+
+@media (hover: hover) {
+  .lamp:hover .mark {
+    scale: calc(1.12 + var(--rub, 0) * 0.5);
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * QR codes
+ * ---------------------------------------------------------------- */
+
 .qr {
   position: relative;
+  display: block;
+  aspect-ratio: 1;
 }
 
 .qr > svg {
   width: 100%;
+  height: 100%;
+  overflow: visible;
   fill: var(--ink);
   shape-rendering: crispEdges;
 }
@@ -623,21 +708,19 @@ h1 {
   white-space: nowrap;
 }
 
-/* Popovers get the browser's own text colour, which is white in dark mode. */
-#share {
-  color: inherit;
-}
-
 .actions {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .actions > :not([hidden]) {
+  position: relative;
   display: grid;
+  flex: 1 1 auto;
   place-items: center;
   min-height: 52px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 2px solid var(--ink);
   border-radius: 99px;
   text-align: center;
@@ -757,7 +840,7 @@ h1 {
 }
 
 .open-share span,
-.call span {
+.book span {
   display: grid;
   place-items: center;
   height: calc(var(--h) - 12px);
@@ -770,9 +853,10 @@ h1 {
   width: calc(var(--h) - 12px);
 }
 
-.home,
-.home + .neck,
-.call {
+.dock .lamp,
+.dock .lamp + .neck,
+.book,
+.panel {
   display: none;
 }
 
@@ -803,77 +887,8 @@ h1 {
 }
 
 /* ---------------------------------------------------------------- *
- * Phones, upright or on their side: sharing slides up as a sheet
+ * Phones on their side
  * ---------------------------------------------------------------- */
-
-@media (max-width: 679px), (max-width: 1023px) and (max-height: 500px) {
-  #share {
-    position: fixed;
-    inset: auto 8px 8px;
-    display: none;
-    gap: 20px;
-    width: auto;
-    max-width: 440px;
-    max-height: calc(100dvh - 16px);
-    margin: 0 auto;
-    padding: 24px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 0;
-    border-radius: 32px;
-    background: var(--lime);
-  }
-
-  #share:popover-open {
-    display: grid;
-  }
-
-  #share::backdrop {
-    background: #0a0a0a80;
-  }
-
-  .qr {
-    width: min(261px, 100dvh - 380px);
-    margin: 24px auto 0;
-  }
-
-  .qr-text {
-    text-align: center;
-  }
-
-  .actions > :nth-child(1 of :not([hidden])) {
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    #share {
-      transition:
-        translate 0.45s var(--ease),
-        overlay 0.45s allow-discrete,
-        display 0.45s allow-discrete;
-    }
-
-    #share:not(:popover-open) {
-      translate: 0 110%;
-    }
-
-    @starting-style {
-      #share:popover-open {
-        translate: 0 110%;
-      }
-    }
-  }
-
-  .close {
-    position: absolute;
-    inset: 8px 8px auto auto;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-  }
-}
 
 @media (max-width: 1023px) and (max-height: 500px) and (min-width: 560px) {
   :root {
@@ -905,9 +920,23 @@ h1 {
     font-size: 17px;
   }
 
-  .badge,
-  .cta > :not(.pill) {
-    display: none;
+  .cta {
+    --h: 52px;
+  }
+
+  .cta .pill {
+    padding: 0 0 0 16px;
+    font-size: 0;
+  }
+
+  /* No room for the question here. */
+  .cta .pill::before {
+    font-size: 16px;
+    content: 'Make a wish';
+  }
+
+  .cta .pill::after {
+    font-size: 16px;
   }
 
   #links {
@@ -927,28 +956,16 @@ h1 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .row.call {
+    grid-column: 1 / -1;
+  }
+
   .dock {
     --h: 56px;
 
     left: 212px;
   }
 
-  #share:popover-open {
-    grid-template-columns: auto 1fr;
-    max-width: 640px;
-    align-content: center;
-  }
-
-  .qr {
-    grid-row: 1 / 3;
-    width: min(261px, 100dvh - 80px);
-    margin: 0;
-  }
-
-  .qr-text {
-    align-self: end;
-    text-align: left;
-  }
 }
 
 /* ---------------------------------------------------------------- *
@@ -970,8 +987,6 @@ h1 {
     font-size: 128px;
   }
 
-  .badge,
-  .close,
   .open-share,
   .neck:has(+ .open-share) {
     display: none;
@@ -983,33 +998,31 @@ h1 {
   }
 
   .cta {
-    max-width: 320px;
+    max-width: 400px;
   }
 
-  #share {
+  .panel {
     display: contents;
   }
 
-  .qr {
+  .panel .qr {
     width: 232px;
   }
 
-  .qr-text {
+  .panel .qr-text {
     grid-area: 2 / 2;
   }
 
-  .qr-text strong {
+  .panel .qr-text strong {
     --most: 26px;
   }
 
-  .actions {
-    display: flex;
+  .panel .actions {
     grid-area: 2 / 1;
   }
 
-  .actions > :not([hidden]) {
-    padding: 0 20px;
-    white-space: nowrap;
+  .panel .actions > * {
+    padding: 0 28px;
   }
 
   #links {
@@ -1031,12 +1044,23 @@ h1 {
     display: grid;
   }
 
-  .home {
+  .dock .lamp {
     display: flex;
   }
 
-  .home + .neck {
+  .dock .lamp + .neck {
     display: block;
+  }
+
+  .row.call {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The W alone, until there is room for the question beside it. */
+@media (max-width: 1199px) {
+  .dock .lamp > :not(:first-child) {
+    display: none;
   }
 }
 
@@ -1088,23 +1112,23 @@ h1 {
     display: none;
   }
 
-  .qr {
+  .panel .qr {
     width: min(100%, 100vh / var(--zoom) - 392px);
     min-width: 174px;
     margin: auto 0;
   }
 
-  .qr-text strong {
+  .panel .qr-text strong {
     --most: 32px;
   }
 
-  .actions > :not([hidden]) {
-    flex: 1 1 auto;
+  .panel .actions > * {
     padding: 0 6px;
     font-size: 15px;
   }
 
-  .actions > [data-share] {
+  /* Already in the bar. */
+  main .call {
     display: none;
   }
 
@@ -1127,7 +1151,7 @@ h1 {
     background: linear-gradient(var(--page) 80%, transparent);
   }
 
-  .call {
+  .book {
     display: flex;
   }
 
@@ -1135,11 +1159,11 @@ h1 {
     display: block;
   }
 
-  .call span:first-child {
+  .book span:first-child {
     padding: 0 20px;
   }
 
-  .call span:last-child {
+  .book span:last-child {
     width: 52px;
   }
 
@@ -1233,9 +1257,525 @@ h1 {
 }
 
 @media print {
-  .dock {
+  .dock,
+  .cta {
     display: none;
   }
+}
+
+/* ---------------------------------------------------------------- *
+ * The views that cover the page: making a wish, and showing the code.
+ * The smoke is drawn on the canvas; `full` is set when it has filled it.
+ * ---------------------------------------------------------------- */
+
+dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: none;
+}
+
+/* Under the smoke, so nothing shows if a phone drops the canvas. */
+dialog.full {
+  background: var(--lime);
+}
+
+dialog canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+dialog :focus-visible {
+  outline-color: var(--ink);
+}
+
+.inside {
+  position: relative;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.close,
+.turn {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 99px;
+}
+
+.close .icon {
+  width: 28px;
+  height: 28px;
+}
+
+@media (hover: hover) {
+  :is(.close, .turn):hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+/* A wish */
+
+#wish .inside {
+  padding: calc(18px + env(safe-area-inset-top)) 16px 32px;
+}
+
+#wish .aside {
+  display: none;
+}
+
+textarea {
+  display: block;
+  width: calc(100% - 56px);
+  max-height: 4.4em;
+  margin: 0;
+  padding: 0 0 0 6px;
+  field-sizing: content;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(32px, 9.6vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  word-spacing: 0.04em;
+  resize: none;
+}
+
+/* The cursor shows where you are; it is the only field. */
+textarea:focus-visible {
+  outline: none;
+}
+
+textarea::placeholder {
+  color: #121f04a8;
+}
+
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.asked .try,
+.asked .answers:empty {
+  display: none;
+}
+
+.try button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+}
+
+@media (hover: hover) {
+  .try button:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+.answers {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+  margin-top: 20px;
+}
+
+.answers .tile .pill {
+  flex-direction: row;
+  justify-content: start;
+  padding: 8px 12px;
+  border-radius: 99px;
+  text-align: left;
+}
+
+.answers .tile .small {
+  display: grid;
+}
+
+.answers .tile .logo {
+  width: 44px;
+}
+
+.ask .big {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The code, big */
+
+#show .inside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: space-between;
+  padding: calc(76px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.turn {
+  right: auto;
+  left: calc(12px + env(safe-area-inset-left));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: auto;
+  padding: 0 18px 0 14px;
+}
+
+.face {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  margin-block: auto;
+  text-align: center;
+  transition:
+    rotate 0.7s var(--ease),
+    translate 0.7s var(--ease);
+}
+
+/* Turned to the person opposite: only what they need, the right way up for them. */
+.turned .face {
+  rotate: 180deg;
+  translate: 0 9vh;
+}
+
+.tools {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+.turned .tools {
+  visibility: hidden;
+  opacity: 0;
+}
+
+#show .qr {
+  width: min(100vw - 72px, 100dvh - 412px, 460px);
+}
+
+#show .qr-text {
+  width: min(100vw - 40px, 560px);
+}
+
+#show .qr-text strong {
+  --most: 34px;
+}
+
+#choose {
+  font-size: 15px;
+  text-align: center;
+}
+
+.choose {
+  display: flex;
+  margin: 0 -16px;
+  padding: 2px 10px 6px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.choose button {
+  display: grid;
+  flex: none;
+  gap: 5px;
+  justify-items: center;
+  width: 76px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.choose .disc {
+  width: 54px;
+  background: #121f0414;
+  transition:
+    background-color 0.25s,
+    scale 0.25s var(--ease);
+}
+
+.choose .icon:not(.line),
+.choose [aria-pressed='false'] .mark path {
+  fill: currentColor;
+}
+
+.choose [aria-pressed='false'] .mark path + path {
+  opacity: 0.55;
+}
+
+.choose .disc img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.choose [aria-pressed='true'] .disc {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.choose button:active .disc {
+  scale: 0.9;
+}
+
+#show .actions > :first-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+#show .actions > [data-tap] {
+  flex-basis: 100%;
+}
+
+#show:not(.person) [data-save],
+#show.person :is([data-address], [data-tap]) {
+  display: none;
+}
+
+/* Nothing to scan yet: the squares wait as the W. */
+.qr.idle .disc {
+  display: none;
+}
+
+/* The middle of a code pops in once its squares have settled. */
+@media (prefers-reduced-motion: no-preference) {
+  .qr .disc[style] {
+    animation: pop 0.4s var(--ease) var(--wait) backwards;
+  }
+
+  @keyframes pop {
+    from {
+      scale: 0;
+    }
+  }
+
+  dialog > :not(canvas) {
+    animation: arrive 0.35s 0.22s backwards;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .leaving > :not(canvas) {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 500px) {
+  #show .inside {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    padding: 16px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  }
+
+  #show .qr {
+    width: calc(100dvh - 104px);
+  }
+
+  #show .qr-text {
+    width: calc(100dvh - 104px);
+  }
+
+  .face {
+    gap: 10px;
+  }
+
+  .turned .face {
+    translate: none;
+  }
+
+  .tools {
+    padding-top: 52px;
+  }
+
+  .turn {
+    right: 72px;
+    left: auto;
+  }
+
+  .choose {
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0 0;
+    padding: 2px 16px 6px 0;
+  }
+}
+
+@media (min-width: 680px) and (min-height: 501px) {
+  #wish .inside {
+    padding: 9vh 40px 40px;
+  }
+
+  textarea {
+    width: 100%;
+    font-size: clamp(56px, 6.4vw, 104px);
+  }
+
+  .answers {
+    --h: 72px;
+
+    margin-top: 32px;
+  }
+
+  .answers .big {
+    font-size: 19px !important;
+  }
+
+  #show .inside {
+    justify-content: center;
+    gap: 36px;
+    padding-inline: 40px;
+  }
+
+  .close,
+  .turn {
+    top: 24px;
+  }
+
+  .close {
+    right: 24px;
+  }
+
+  .turn {
+    left: 24px;
+  }
+
+  .tools {
+    width: min(100%, 700px);
+    margin-inline: auto;
+  }
+
+  #show .qr {
+    width: min(460px, 100dvh - 620px);
+  }
+
+  /* Room for all of them. */
+  .choose {
+    flex-wrap: wrap;
+    row-gap: 12px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 501px) {
+  #wish .inside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(36vw, 62vh);
+    gap: 5vw;
+    align-items: start;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 13vh 64px 40px;
+  }
+
+  #wish .aside {
+    display: grid;
+    gap: 18px;
+    text-align: center;
+  }
+
+  .aside p {
+    visibility: hidden;
+  }
+
+  .found .aside p {
+    visibility: visible;
+  }
+
+  #show .inside {
+    display: grid;
+    grid-template-columns: auto minmax(0, 640px);
+    gap: 6vw;
+    align-content: center;
+    align-items: center;
+    padding: 40px 64px;
+  }
+
+  #show .qr {
+    width: min(42vw, 100vh - 220px);
+  }
+
+  #show .qr-text {
+    width: min(42vw, 100vh - 220px);
+  }
+
+  #show .qr-text strong {
+    --most: 48px;
+  }
+
+  #choose {
+    font-size: 20px;
+    text-align: left;
+  }
+
+  .choose {
+    justify-content: start;
+    margin: 0 -8px;
+    overflow: visible;
+  }
+
+  .tools {
+    gap: 18px;
+  }
+}
+
+/* A computer cannot be turned round. */
+@media (hover: hover) {
+  .turn {
+    display: none;
+  }
+}
+
+/* An address like /ig+yt: only what was picked. */
+.few > :not(#picked) {
+  display: none;
+}
+
+#picked:not([hidden]) {
+  grid-column: 1 / -1;
+}
+
+.more {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 14px 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---------------------------------------------------------------- *
@@ -1243,7 +1783,7 @@ h1 {
  * ---------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .row :is(.neck, .knob) {
+  .row:not(.stay) :is(.neck, .knob) {
     animation: 0.8s var(--ease) calc(0.15s + var(--i) * 45ms) backwards;
   }
 

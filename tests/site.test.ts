@@ -28,8 +28,16 @@ test('every short link is a real redirect on Vercel', () => {
   }
 });
 
+test('addresses with several links open the page, others do not', () => {
+  const [{ source, destination }] = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites;
+  const rule = new RegExp(`^${source.replace(':links', '')}$`);
+  assert.equal(destination, '/');
+  for (const path of ['/ig+yt', '/ig+yt+wa', '/IG+YT']) assert.match(path, rule);
+  for (const path of ['/', '/instagram', '/qr.png', '/nothing-here']) assert.doesNotMatch(path, rule);
+});
+
 test('the page works before any script runs', () => {
   const html = read('index.html');
-  assert.doesNotMatch(html, /<script[^>]+src=/, 'scripts should be inside the page');
+  for (const [tag] of html.matchAll(/<script[^>]+src=[^>]*>/g)) assert.match(tag, /type="module"/, 'nothing may hold up the page');
   for (const { destination } of Object.values(redirects)) assert.ok(html.includes(`href="${destination}"`), destination);
 });

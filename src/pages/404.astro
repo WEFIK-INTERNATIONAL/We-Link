@@ -12,8 +12,27 @@ import Base from '~/layouts/Base.astro';
     <a class="cta" href="/">
       <span class="pill">See all WEFIK links</span><span class="neck"></span><span class="knob"><Icon name="arrow" /></span>
     </a>
+    <a class="all" href="/" hidden>No, show me all WEFIK links</a>
   </main>
 </Base>
+
+<script>
+  /* /instgram is probably Instagram. */
+  import { groups, words } from '~/config/site';
+  import { grant } from '~/lib/wish';
+
+  const links = groups.flatMap((group) => group.links);
+  const [best] = grant(location.pathname.slice(1), links.map(words));
+  if (best !== undefined) {
+    const { name, handle, href } = links[best];
+    const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+    $('h1').textContent = `${name}?`;
+    $('p').textContent = 'There is no link at this address. This one is the closest.';
+    $('.cta .pill').textContent = `Open ${handle ?? name}`;
+    $<HTMLAnchorElement>('.cta').href = href;
+    $('.all').hidden = false;
+  }
+</script>
 
 <style>
   .lost {
@@ -22,6 +41,7 @@ import Base from '~/layouts/Base.astro';
     display: grid;
     gap: 20px;
     align-content: center;
+    justify-items: start;
     min-height: calc(100vh - 16px);
     margin: 8px;
     padding: 28px;
@@ -31,22 +51,30 @@ import Base from '~/layouts/Base.astro';
   }
 
   h1 {
+    max-width: 100%;
     font-size: clamp(56px, 13vw, 160px);
     line-height: 0.9;
     letter-spacing: -0.05em;
+    overflow-wrap: anywhere;
   }
 
   p {
     font-size: 19px;
   }
 
-  .lost .cta {
-    display: flex;
-    justify-self: start;
+  .cta {
+    width: auto;
+    max-width: none;
     margin-top: 12px;
   }
 
-  .lost .pill {
+  .cta .pill {
     padding: 0 28px;
+  }
+
+  .all:not([hidden]) {
+    padding: 14px 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>
