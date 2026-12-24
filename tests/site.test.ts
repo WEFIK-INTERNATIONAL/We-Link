@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { redirects, site } from '../src/config/site.ts';
-import { config } from '../vercel.ts';
 
 const read = (file: string) => readFileSync(`dist/${file}`, 'utf8');
 
@@ -20,18 +19,17 @@ test('nothing in the build uses another wefik.in address for this site', () => {
   assert.match(read('wefik.vcf'), new RegExp(`URL:${site.url}\r\n`));
 });
 
-test('every short link goes to the same place on Vercel and in the plain build', () => {
-  assert.deepEqual(
-    Object.fromEntries(config.redirects.map((r) => [r.source, r.destination])),
-    redirects,
-  );
-  for (const [path, href] of Object.entries(redirects)) {
-    assert.ok(read(`${path.slice(1)}/index.html`).includes(`url=${href}`), path);
+test('every short link is a real redirect on Vercel', () => {
+  const { routes } = JSON.parse(readFileSync('.vercel/output/config.json', 'utf8'));
+  for (const [path, { status, destination }] of Object.entries(redirects)) {
+    const route = routes.find((r: { src?: string }) => r.src && new RegExp(r.src).test(path) && r.src !== '^/.*$');
+    assert.equal(route?.status, status, path);
+    assert.equal(route?.headers?.Location, destination, path);
   }
 });
 
 test('the page works before any script runs', () => {
   const html = read('index.html');
   assert.doesNotMatch(html, /<script[^>]+src=/, 'scripts should be inside the page');
-  for (const href of new Set(Object.values(redirects))) assert.ok(html.includes(`href="${href}"`), href);
+  for (const { destination } of Object.values(redirects)) assert.ok(html.includes(`href="${destination}"`), destination);
 });

@@ -2,7 +2,7 @@
  * Everything on links.wefik.in lives here. Edit this file and push.
  *
  * The page, the short links, the QR codes and the contact card all read
- * from it. vercel.ts reads it too, so keep it plain data.
+ * from it.
  */
 import type { IconName } from '../lib/icons';
 
@@ -105,13 +105,16 @@ export const groups: { id: string; title: string; links: Link[] }[] = [
   },
 ];
 
-/** Every short address and where it goes: { '/ig': 'https://…' }. */
-export const redirects: Record<string, string> = {};
+/**
+ * Every short address and where it goes. 307 means temporary: browsers
+ * remember permanent redirects, and handles change.
+ */
+export const redirects: Record<string, { status: 307; destination: string }> = {};
 
 for (const { slugs, href } of [bookACall, ...groups.flatMap((g) => g.links)]) {
   for (const slug of slugs) {
     if (redirects[`/${slug}`]) throw new Error(`Two links use /${slug}`);
-    redirects[`/${slug}`] = href;
+    redirects[`/${slug}`] = { status: 307, destination: href };
   }
 }
 

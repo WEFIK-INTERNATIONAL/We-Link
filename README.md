@@ -62,9 +62,9 @@ npm test
 
 ## Hosting
 
-Vercel deploys `main`. [`vercel.ts`](vercel.ts) holds the settings and turns
-the slugs into real redirects. They are temporary (307) on purpose: browsers
-remember permanent ones, and handles change.
+Vercel deploys `main`. [`vercel.json`](vercel.json) holds the headers, and
+Astro's Vercel adapter turns the slugs into real redirects. They are temporary
+(307) on purpose: browsers remember permanent ones, and handles change.
 
 The address of the site is written once, as `site.url` in `site.ts`. It must
 match the domain set in Vercel. `link.wefik.in` (without the s) is not this
