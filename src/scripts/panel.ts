@@ -42,8 +42,8 @@ if (picked.length) {
   );
 }
 
-// A first look at what it can do.
-setTimeout(() => on || change(own, mark), 700);
+// A first look at what it can do. Phones do not have this panel.
+if (mark.getClientRects().length) setTimeout(() => on || change(own, mark), 700);
 
 if (pointing) {
   const main = $('main');
