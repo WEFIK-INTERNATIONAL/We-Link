@@ -132,6 +132,7 @@ const card = [
       </div>
       <div class="aside" aria-hidden="true">
         <div class="qr flying"><svg viewBox="0 0 29 29"><path></path></svg><span class="disc"><Mark /></span></div>
+        <p>Start typing and the W becomes your link</p>
         <p>Or scan it to open it on your phone</p>
       </div>
     </div>
@@ -142,9 +143,9 @@ const card = [
   <dialog id="show" aria-label="Share WEFIK" data-card={encode(card)}>
     <canvas aria-hidden="true"></canvas>
     <div class="inside" tabindex="-1" autofocus>
-      <div class="face" aria-live="polite">
+      <div class="face">
         <div class="qr"><svg viewBox="0 0 29 29" role="img" aria-label="QR code"><path></path></svg><span class="disc"><Mark /></span></div>
-        <p class="qr-text"><strong></strong><span></span></p>
+        <p class="qr-text" aria-live="polite"><strong></strong> <span></span></p>
       </div>
       <div class="tools">
         <p id="choose">Tap the links you want to share</p>
@@ -161,7 +162,7 @@ const card = [
         </div>
       </div>
     </div>
-    <button class="turn" type="button"><Icon name="turn" />Turn it round</button>
+    <button class="turn" type="button"><Icon name="turn" /><span>Turn to them</span><span>Turn to me</span></button>
     <button class="close" type="button" aria-label="Close"><Icon name="close" /></button>
     <p class="sr-only" role="status"></p>
   </dialog>
@@ -172,7 +173,7 @@ const card = [
   <script is:inline>
     if (location.pathname.includes('+')) {
       const rows = [...document.querySelectorAll('main .row')];
-      const names = decodeURIComponent(location.pathname.slice(1)).toLowerCase().split('+');
+      const names = decodeURIComponent(location.pathname.slice(1)).toLowerCase().split('+').filter(Boolean);
       const picked = names
         .map((name) => rows.find((row) => row.dataset.key === name) ??
           rows.find((row) => `${row.dataset.names} ${row.dataset.about}`.toLowerCase().split(' ').includes(name)))

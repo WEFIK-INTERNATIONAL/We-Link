@@ -131,6 +131,8 @@ tap.addEventListener('click', async () => {
 
 /** Whether the phone is tipped away from its owner right now. */
 let tipped = false;
+/** Whether it was held up first. A phone lying on a table is being read, not shown. */
+let held = false;
 /** Whether that opened the view, so that tipping it back closes it again. */
 let byTilt = false;
 let since = 0;
@@ -141,8 +143,9 @@ const tilt = ({ beta, gamma, timeStamp }: DeviceOrientationEvent) => {
   // beta: 90 is upright, 0 is flat on a table, below 0 the top points away and down.
   if (beta === null || gamma === null || screen.orientation?.angle) return;
   if (!dialog.open && $('dialog[open]')) return;
+  if (beta > 25) held = true;
   const away = beta < (dialog.open ? 8 : -12) && beta > -80 && Math.abs(gamma) < 40;
-  const now = away || (tipped && beta < 25);
+  const now = tipped ? beta < 25 : held && away;
   if (now === tipped) {
     since = 0;
     return;
@@ -179,8 +182,10 @@ $('.turn', dialog).addEventListener('click', async () => {
 
 let awake: WakeLockSentinel | undefined;
 const stayAwake = async () => {
-  awake = await navigator.wakeLock?.request('screen').catch(() => undefined);
-  if (!dialog.open) awake?.release();
+  const lock = await navigator.wakeLock?.request('screen').catch(() => undefined);
+  awake?.release();
+  awake = lock;
+  if (!dialog.open) lock?.release();
 };
 document.addEventListener('visibilitychange', () => {
   if (dialog.open && document.visibilityState === 'visible') stayAwake();
@@ -189,6 +194,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---- Opening and closing ---- */
 
 const show = (at: Parameters<typeof open>[0]) => {
+  held = false;
   open(at);
   stayAwake();
   update();

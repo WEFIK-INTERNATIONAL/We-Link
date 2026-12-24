@@ -20,10 +20,18 @@ const call = rows.find((row) => row.classList.contains('call'))!;
 let best: HTMLElement | undefined;
 let quiet = 0;
 
+/** Older iPhones do not make the field higher by themselves. */
+const grow = () => {
+  if (CSS.supports('field-sizing', 'content')) return;
+  field.style.height = '0';
+  field.style.height = `${field.scrollHeight}px`;
+};
+
 const answer = () => {
   const wish = field.value.trim();
   const found = grant(wish, words).slice(0, 3).map((i) => rows[i]);
   dialog.classList.toggle('asked', !!wish);
+  grow();
   stir();
 
   // A name needs no person. A sentence may be an idea.
@@ -46,9 +54,11 @@ const answer = () => {
     if (best) change(unpack(best.dataset.qr!), iconOf(best));
     else change();
   }
+  // Said once, when the typing stops.
+  const first = next[0]?.dataset.name ?? 'Send it to our team on WhatsApp';
   clearTimeout(quiet);
   quiet = window.setTimeout(
-    () => say(wish && `${next.length} answers. First: ${$('.pill', next[0]).textContent!.trim().replace(/\s+/g, ' ')}`),
+    () => say(wish && `${next.length === 1 ? 'One answer' : `${next.length} answers, first`}: ${first}`),
     600,
   );
 };
@@ -71,6 +81,7 @@ const wish = (at: Element) => {
   answer();
   change();
   open(at);
+  grow();
   field.focus();
 };
 
@@ -96,9 +107,13 @@ for (const lamp of document.querySelectorAll<HTMLElement>('.lamp')) {
   w.addEventListener('pointerleave', rest);
 }
 
-// On a computer there is nothing to click: just type.
+// On a computer there is nothing to click: just type. Not while somebody moves
+// from button to button with the Tab key, where a letter may mean something else.
+let tabbing = false;
+document.addEventListener('pointerdown', () => (tabbing = false));
 document.addEventListener('keydown', ({ key, ctrlKey, metaKey, altKey }) => {
-  if (key.length > 1 || key === ' ' || ctrlKey || metaKey || altKey || $('dialog[open]')) return;
+  if (key === 'Tab') tabbing = true;
+  if (tabbing || key.length > 1 || key === ' ' || ctrlKey || metaKey || altKey || $('dialog[open]')) return;
   const lamp = [...document.querySelectorAll('.lamp')].find((el) => el.getClientRects().length);
   if (lamp) wish(lamp);
 });

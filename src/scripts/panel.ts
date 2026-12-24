@@ -42,6 +42,9 @@ if (picked.length) {
   );
 }
 
+// A first look at what it can do.
+setTimeout(() => on || change(own, mark), 700);
+
 if (pointing) {
   const main = $('main');
   for (const type of ['pointerover', 'focusin'] as const) {

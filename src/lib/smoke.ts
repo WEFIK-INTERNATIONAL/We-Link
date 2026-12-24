@@ -37,9 +37,9 @@ void main() {
   gl_FragColor = vec4(color * ink, ink);
 }`;
 
-/** Undefined where the browser cannot draw it. The view is plain lime then. */
+/** Undefined where the device cannot draw it well. The view is plain lime then. */
 export const smoke = (canvas: HTMLCanvasElement) => {
-  const gl = canvas.getContext('webgl');
+  const gl = canvas.getContext('webgl', { failIfMajorPerformanceCaveat: true });
   if (!gl) return;
 
   const program = gl.createProgram();
@@ -71,7 +71,7 @@ export const smoke = (canvas: HTMLCanvasElement) => {
   let move: { start: number; from: number; to: number; done: () => void } | undefined;
 
   const step = (now: number) => {
-    // A phone that cannot keep up skips frames instead of falling behind.
+    // The curls never jump, however slow the phone. How far the smoke has come does follow the real time.
     clock += (Math.min(now - last, 100) / 1000) * speed;
     last = now;
     if (move) {
